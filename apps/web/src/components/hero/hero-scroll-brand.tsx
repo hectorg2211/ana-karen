@@ -55,6 +55,15 @@ const HERO_SCROLL_SPRING = {
   reduced: { stiffness: 5200, damping: 120, mass: 0.12 },
 } as const;
 
+/**
+ * Parallax on the two left-column lines only — not the right editorial line (sits above the red brand
+ * marquee; offset there read as affecting the name) and the fixed red `h1` is never translated by this.
+ */
+const HERO_COPY_PARALLAX_MAX_PX = {
+  subscription: 68,
+  freedom: 132,
+} as const;
+
 function getWindowScrollY(): number {
   if (typeof window === "undefined") {
     return 0;
@@ -182,6 +191,15 @@ export function HeroScrollBrand({
     const lin = Math.min(Math.max(progress, 0), 1);
     return `${heroScrollEase(lin) * 28}px`;
   });
+
+  /** Slight upward drift per line as you scroll — depth without fighting the sticky hero */
+  const parallaxYSubscription = useTransform(smoothHeroScrollProgress, (p) =>
+    prefersReducedMotion ? 0 : -HERO_COPY_PARALLAX_MAX_PX.subscription * p
+  );
+  const parallaxYFreedom = useTransform(smoothHeroScrollProgress, (p) =>
+    prefersReducedMotion ? 0 : -HERO_COPY_PARALLAX_MAX_PX.freedom * p
+  );
+
   const brandTitleRef = useRef<HTMLHeadingElement | null>(null);
   /** Keeps the title wired into the same ResizeObserver after `motion` attaches the `<h1>` ref */
   const brandResizeObserverRef = useRef<ResizeObserver | null>(null);
@@ -296,17 +314,21 @@ export function HeroScrollBrand({
     ([p, px]) => Number(p) * Number(px)
   );
   const brandScale = useTransform(headingProgress, [0, 1], [1, 0.14]);
-  /** All hero overlay copy fades and lifts gently on scroll (not the bottom marquee — that moves into the chrome). */
-  const COPY_SCROLL_HIDE_END = 0.32;
+  /**
+   * Fade hero copy by *section* scroll (`smoothHeroScrollProgress`), not `headingProgress`.
+   * If tied to window scroll (~40px), copy vanished before hero parallax / image zoom finished—parallax looked broken.
+   */
+  const COPY_FADE_SCROLL_START = 0.52;
+  const COPY_FADE_SCROLL_END = 0.92;
   const chromeFade = useTransform(
-    headingProgress,
-    [0, COPY_SCROLL_HIDE_END],
-    [1, 0]
+    smoothHeroScrollProgress,
+    [0, COPY_FADE_SCROLL_START, COPY_FADE_SCROLL_END],
+    [1, 1, 0]
   );
   const copyExitY = useTransform(
-    headingProgress,
-    [0, COPY_SCROLL_HIDE_END],
-    [0, "-10vh"]
+    smoothHeroScrollProgress,
+    [0, COPY_FADE_SCROLL_START, COPY_FADE_SCROLL_END],
+    [0, 0, "-9vh"]
   );
 
   /** Cascade: each step starts after the previous (ease-in-out on every segment) */
@@ -388,40 +410,46 @@ export function HeroScrollBrand({
                   style={{ opacity: chromeFade, y: copyExitY }}
                 >
                   <div className="max-w-[min(64ch,min(94vw,calc(100vw-2.5rem)))] space-y-7 md:space-y-9">
-                    <motion.p
-                      animate={heroLoadAnimate}
-                      className={`font-sans text-balance font-bold leading-[1.15] tracking-[-0.02em] text-white [font-size:clamp(1.25rem,min(8vw,7.25vh),2.75rem)] md:leading-[1.1] ${HERO_COPY_SHADOW}`}
-                      initial={heroLoadInitial}
-                      transition={heroLoadTransition(0)}
-                    >
-                      {subscriptionLine}
-                    </motion.p>
-                    <motion.p
-                      animate={heroLoadAnimate}
-                      className={`flex w-full flex-row flex-nowrap items-start justify-start gap-x-3 gap-y-0 pt-0.5 text-start font-sans leading-snug tracking-wide text-white [font-size:clamp(0.875rem,min(3.35vw,2.75vh),1.35rem)] md:gap-x-3.5 md:leading-relaxed ${HERO_COPY_SHADOW}`}
-                      initial={heroLoadInitial}
-                      transition={heroLoadTransition(1)}
-                    >
-                      <span
-                        aria-hidden
-                        className="relative top-[0.2em] inline-flex flex-none shrink-0 select-none items-center justify-center leading-none"
+                    <motion.div style={{ y: parallaxYSubscription }}>
+                      <motion.p
+                        animate={heroLoadAnimate}
+                        className={`font-sans text-balance font-bold leading-[1.15] tracking-[-0.02em] text-white [font-size:clamp(1.25rem,min(8vw,7.25vh),2.75rem)] md:leading-[1.1] ${HERO_COPY_SHADOW}`}
+                        initial={heroLoadInitial}
+                        transition={heroLoadTransition(0)}
+                      >
+                        {subscriptionLine}
+                      </motion.p>
+                    </motion.div>
+                    <motion.div style={{ y: parallaxYFreedom }}>
+                      <motion.p
+                        animate={heroLoadAnimate}
+                        className={`flex w-full flex-row flex-nowrap items-start justify-start gap-x-3 gap-y-0 pt-0.5 text-start font-sans leading-snug tracking-wide text-white [font-size:clamp(0.875rem,min(3.35vw,2.75vh),1.35rem)] md:gap-x-3.5 md:leading-relaxed ${HERO_COPY_SHADOW}`}
+                        initial={heroLoadInitial}
+                        transition={heroLoadTransition(1)}
                       >
                         <span
-                          className="box-border aspect-square size-[clamp(12px,3vmin,1.125rem)] rounded-full border-[3.5px] border-solid bg-transparent md:border-4"
-                          style={{ borderColor: ACCENT }}
-                        />
-                      </span>
-                      <span className="min-w-0 flex-1">{freedomLine}</span>
+                          aria-hidden
+                          className="relative top-[0.2em] inline-flex flex-none shrink-0 select-none items-center justify-center leading-none"
+                        >
+                          <span
+                            className="box-border aspect-square size-[clamp(12px,3vmin,1.125rem)] rounded-full border-[3.5px] border-solid bg-transparent md:border-4"
+                            style={{ borderColor: ACCENT }}
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1">{freedomLine}</span>
+                      </motion.p>
+                    </motion.div>
+                  </div>
+                  <div className="self-start justify-self-start md:justify-self-end">
+                    <motion.p
+                      animate={heroLoadAnimate}
+                      className={`font-editorial max-w-[22ch] text-start text-balance font-semibold leading-[1.06] tracking-[-0.03em] text-white [font-size:clamp(2.25rem,min(14vw,11vh),4.5rem)] sm:max-w-[26ch] md:text-end md:leading-[1.03] lg:max-w-[30ch] lg:leading-[1.01] ${HERO_COPY_SHADOW}`}
+                      initial={heroLoadInitial}
+                      transition={heroLoadTransition(2)}
+                    >
+                      {editorialLine}
                     </motion.p>
                   </div>
-                  <motion.p
-                    animate={heroLoadAnimate}
-                    className={`font-editorial max-w-[22ch] self-start justify-self-start text-start text-balance font-semibold leading-[1.06] tracking-[-0.03em] text-white [font-size:clamp(2.25rem,min(14vw,11vh),4.5rem)] sm:max-w-[26ch] md:justify-self-end md:text-end md:leading-[1.03] lg:max-w-[30ch] lg:leading-[1.01] ${HERO_COPY_SHADOW}`}
-                    initial={heroLoadInitial}
-                    transition={heroLoadTransition(2)}
-                  >
-                    {editorialLine}
-                  </motion.p>
                 </motion.div>
               </div>
             </motion.div>

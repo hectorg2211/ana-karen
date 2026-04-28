@@ -21,6 +21,22 @@ const BLOCK_KEY = {
   chaos: "static-chaos-strip",
 };
 
+/** Mirrors `<HeroScrollBrand />` lines — gallery below echoes this lane */
+const HOME_HERO_COPY = {
+  brandWord: "TRASVINA",
+  editorialLine: "From space and stills to the language of the frame—",
+  freedomLine:
+    "Every delivery is tuned to read visual, dynamic, and unmistakably cinematic on screen.",
+  subscriptionLine:
+    "Interior design and photography, stretched into production design for film.",
+} as const;
+
+const SPLIT_SCROLL_AFTER_HERO_COPY = {
+  eyebrow: `${HOME_HERO_COPY.brandWord} · continuity`,
+  title: "Interior craft, photographic rhythm, film-facing delivery",
+  description: `${HOME_HERO_COPY.subscriptionLine} These selects spill out from that promise — interiors, still references, and finishing beats gathered along one lane. ${HOME_HERO_COPY.freedomLine} ${HOME_HERO_COPY.editorialLine}`,
+} as const;
+
 const ctaRichText = [
   {
     _key: "cta-rt1",
@@ -227,13 +243,17 @@ export function GrungeHomeStatic() {
       <div className="w-full min-w-0 bg-background">
         <HeroBrandChrome />
         <HeroScrollBrand
-          brandWord="TRASVINA"
-          editorialLine="From space and stills to the language of the frame—"
-          freedomLine="Every delivery is tuned to read visual, dynamic, and unmistakably cinematic on screen."
-          subscriptionLine="Interior design and photography, stretched into production design for film."
+          brandWord={HOME_HERO_COPY.brandWord}
+          editorialLine={HOME_HERO_COPY.editorialLine}
+          freedomLine={HOME_HERO_COPY.freedomLine}
+          subscriptionLine={HOME_HERO_COPY.subscriptionLine}
         />
       </div>
-      <SplitScrollGallery />
+      <SplitScrollGallery
+        eyebrow={SPLIT_SCROLL_AFTER_HERO_COPY.eyebrow}
+        description={SPLIT_SCROLL_AFTER_HERO_COPY.description}
+        title={SPLIT_SCROLL_AFTER_HERO_COPY.title}
+      />
       <main
         className="mx-auto mb-12 mt-0 flex w-full max-w-[min(92rem,100vw-1.5rem)] flex-col gap-20 md:mb-16 md:gap-24"
         data-preview="grunge-home-static"

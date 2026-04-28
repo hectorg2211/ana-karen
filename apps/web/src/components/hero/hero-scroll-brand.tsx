@@ -38,6 +38,9 @@ const DEFAULT_OVERLAY = "/images/overlay.png";
 
 const ACCENT = HERO_BRAND_RED;
 
+/** Brown cross pattern overlay (`HeroCrossPatternOverlay`) */
+const HERO_CROSS_PATTERN_COLOR = "#814C24";
+
 /** Legible white copy on busy photography */
 const HERO_COPY_SHADOW =
   "[text-shadow:0_1px_2px_rgba(0,0,0,0.55),0_8px_28px_rgba(0,0,0,0.4)]";
@@ -86,28 +89,23 @@ export type HeroScrollBrandProps = {
   readonly editorialLine?: string;
 };
 
-function GridCrosses() {
-  const positions = [
-    "left-3 top-3",
-    "left-1/2 top-3 -translate-x-1/2",
-    "right-3 top-3",
-    "left-3 top-1/2 -translate-y-1/2",
-    "right-3 top-1/2 -translate-y-1/2",
-    "bottom-3 left-3",
-    "bottom-3 left-1/2 -translate-x-1/2",
-    "right-3 bottom-3",
-  ];
+/** 4×4 monospace crosses — fills parent (hero shell uses unpadded `relative` so `inset-0` spans full viewport). */
+function HeroCrossPatternOverlay() {
   return (
-    <>
-      {positions.map((pos) => (
+    <div
+      aria-hidden
+      className="pointer-events-none grid h-full w-full grid-cols-4 grid-rows-4 place-items-center opacity-[0.72]"
+      style={{ color: HERO_CROSS_PATTERN_COLOR }}
+    >
+      {Array.from({ length: 16 }, (_, i) => (
         <span
-          className={`pointer-events-none absolute z-[2] font-mono text-[10px] text-white/70 ${pos}`}
-          key={pos}
+          className="font-mono select-none text-[clamp(0.95rem,4vmin,2rem)] leading-none"
+          key={`hero-cross-${i.toString()}`}
         >
           +
         </span>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -190,6 +188,7 @@ export function HeroScrollBrand({
     const lin = Math.min(Math.max(progress / 0.92, 0), 1);
     return 1 + (0.78 - 1) * heroScrollEase(lin);
   });
+
   const framePad = useTransform(smoothHeroScrollProgress, (progress) => {
     const lin = Math.min(Math.max(progress, 0), 1);
     return `${heroScrollEase(lin) * 28}px`;
@@ -224,7 +223,7 @@ export function HeroScrollBrand({
     const lin = Math.min(Math.max(usable / 0.92, 0), 1);
     const eased = heroScrollEase(lin);
     const startPct = 34;
-    const endPct = -34;
+    const endPct = -17;
     return `${startPct + (endPct - startPct) * eased}%`;
   });
 
@@ -401,19 +400,24 @@ export function HeroScrollBrand({
       id="hero-scroll-brand"
       ref={sectionRef}
     >
-      <div className="sticky top-0 h-[100svh] min-h-[100dvh] w-full overflow-hidden">
+      {/* Must stay `overflow-visible`: `overflow-hidden` clipped full-viewport overlays to the sticky
+          column width; mixing visible/hidden axes forces `visible`→`auto` anyway (CSS Overflow 3).
+          Horizontal bleed is suppressed by `body.overflow-x-hidden`; poster stays clipped inside the scaled layer. */}
+      <div className="sticky top-0 h-[100svh] min-h-[100dvh] w-full overflow-visible bg-background">
         <div className="relative h-full w-full min-h-[100dvh] p-0">
           <motion.div
             className="relative flex h-full w-full items-stretch justify-center bg-background"
             style={{ padding: framePad }}
           >
+            {/* `scale` shrinks drawing relative to layout box — copy must live inside this layer so type
+                stays on the photo instead of drifting into the cream frame gutters */}
             <motion.div
-              className="relative h-full w-full max-w-none origin-top overflow-hidden"
+              className="relative h-full w-full max-w-none origin-top overflow-visible"
               style={{ scale: imageScale }}
             >
               <motion.div
                 animate={heroBackdropLoadAnimate}
-                className="absolute inset-0"
+                className="absolute inset-0 overflow-hidden"
                 initial={heroBackdropLoadInitial}
                 transition={heroBackdropLoadTransition}
               >
@@ -446,10 +450,16 @@ export function HeroScrollBrand({
                     </motion.div>
                   </div>
                 ) : null}
-                <GridCrosses />
               </motion.div>
 
-              <div className="pointer-events-none absolute inset-0 z-[3]">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 left-1/2 z-[25] w-[100vw] max-w-none -translate-x-1/2"
+              >
+                <HeroCrossPatternOverlay />
+              </div>
+
+              <div className="pointer-events-none absolute inset-0 z-[40]">
                 <motion.div
                   className="mx-auto grid h-fit w-full max-w-[min(96rem,calc(100%-0.75rem))] gap-y-14 px-[min(3vw,1rem)] pt-[calc(env(safe-area-inset-top,0px)+clamp(5.25rem,14vw,7.75rem))] pb-6 md:grid-cols-[minmax(0,1fr)_minmax(0,clamp(22rem,44vw,44rem))] md:gap-x-14 md:gap-y-0 md:pb-8 lg:gap-x-16 lg:px-8 lg:pt-[calc(env(safe-area-inset-top,0px)+clamp(5.75rem,12vw,8rem))]"
                   style={{ opacity: chromeFade, y: copyExitY }}

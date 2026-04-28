@@ -8,10 +8,17 @@ import {
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
 } from "framer-motion";
 import Image from "next/image";
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 
 import {
   HERO_BRAND_CHROME_ID,
@@ -35,8 +42,18 @@ const HERO_COPY_SHADOW =
 /** Standard ease-in-out (matches common “ease-in-out” timing) */
 const EASE_IN_OUT: [number, number, number, number] = [0.42, 0, 0.58, 1];
 
-/** Matches `animate(..., { ease: [0.45, 0, 0.55, 1] })` on the brand heading — eases scroll-driven hero image + frame */
-const heroScrollEase = cubicBezier(0.45, 0, 0.55, 1);
+/**
+ * Ease-out with a long tail so the zoom/pad don’t feel evenly “clocked” to scroll in the middle of the range.
+ * (Heading motion still uses `animate` with symmetric in-out — only the image + frame use this curve.)
+ */
+const heroScrollEase = cubicBezier(0.16, 1, 0.3, 1);
+
+/** Spring follows `scrollYProgress` so the hero image eases in/out of scroll with light inertia instead of 1:1 tracking */
+const HERO_SCROLL_SPRING = {
+  /** Snappier tracking — bump stiffness/damping together so it stays settled without jitter */
+  live: { stiffness: 460, damping: 52, mass: 0.32 },
+  reduced: { stiffness: 5200, damping: 120, mass: 0.12 },
+} as const;
 
 function getWindowScrollY(): number {
   if (typeof window === "undefined") {
@@ -108,6 +125,19 @@ export function HeroScrollBrand({
     offset: ["start start", "end start"],
   });
 
+  const prefersReducedMotion = useReducedMotion();
+  const heroScrollSpringConfig = useMemo(
+    () =>
+      prefersReducedMotion
+        ? HERO_SCROLL_SPRING.reduced
+        : HERO_SCROLL_SPRING.live,
+    [prefersReducedMotion]
+  );
+  const smoothHeroScrollProgress = useSpring(
+    scrollYProgress,
+    heroScrollSpringConfig
+  );
+
   useEffect(() => {
     const initial = getWindowScrollY() > HEADING_EXPAND_BELOW_SCROLL_PX ? 1 : 0;
     headingProgress.set(initial);
@@ -144,11 +174,11 @@ export function HeroScrollBrand({
     };
   }, [brandScroll]);
 
-  const imageScale = useTransform(scrollYProgress, (progress) => {
+  const imageScale = useTransform(smoothHeroScrollProgress, (progress) => {
     const lin = Math.min(Math.max(progress / 0.92, 0), 1);
     return 1 + (0.78 - 1) * heroScrollEase(lin);
   });
-  const framePad = useTransform(scrollYProgress, (progress) => {
+  const framePad = useTransform(smoothHeroScrollProgress, (progress) => {
     const lin = Math.min(Math.max(progress, 0), 1);
     return `${heroScrollEase(lin) * 28}px`;
   });
@@ -279,7 +309,6 @@ export function HeroScrollBrand({
     [0, "-10vh"]
   );
 
-  const prefersReducedMotion = useReducedMotion();
   /** Cascade: each step starts after the previous (ease-in-out on every segment) */
   const heroLoadTiming = prefersReducedMotion
     ? { duration: 0.01, step: 0 }

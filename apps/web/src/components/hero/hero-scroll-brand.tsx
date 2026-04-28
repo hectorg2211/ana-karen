@@ -30,8 +30,8 @@ import { useHeroBrandScrollMotion } from "@/contexts/hero-brand-scroll-context";
 /** Beyond this window scroll distance (px), the heading snaps its animation to “in header”; below it snaps back when near top */
 const HEADING_EXPAND_BELOW_SCROLL_PX = 40;
 
-const DEFAULT_POSTER =
-  "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
+/** Fallback hero photo — file lives at `apps/web/public/images/hero-poster.png` → URL `/images/hero-poster.png`. */
+const DEFAULT_POSTER = "/images/ak.png";
 
 const ACCENT = HERO_BRAND_RED;
 
@@ -55,10 +55,7 @@ const HERO_SCROLL_SPRING = {
   reduced: { stiffness: 5200, damping: 120, mass: 0.12 },
 } as const;
 
-/**
- * Parallax on the two left-column lines only — not the right editorial line (sits above the red brand
- * marquee; offset there read as affecting the name) and the fixed red `h1` is never translated by this.
- */
+/** Parallax: left-column lines only — editorial stays put; fixed red marquee is unrelated (only `brandLift`). */
 const HERO_COPY_PARALLAX_MAX_PX = {
   subscription: 68,
   freedom: 132,
@@ -72,7 +69,7 @@ function getWindowScrollY(): number {
 }
 
 export type HeroScrollBrandProps = {
-  /** Full-bleed poster (replace with your asset in `public/` or Sanity URL). */
+  /** Full-bleed poster — local file in `apps/web/public/` (e.g. `/images/hero-poster.png`) or remote URL (Sanity, etc.). */
   readonly posterSrc?: string;
   /** Large word at the bottom that moves toward the top on scroll. */
   readonly brandWord?: string;
@@ -392,15 +389,15 @@ export function HeroScrollBrand({
                 <div className="absolute inset-0 z-0">
                   <Image
                     alt="Editorial portrait with bold color grading"
-                    className="rounded-none object-cover"
+                    className="rounded-none origin-top scale-[1.135] object-cover object-top"
                     fill
                     priority
                     sizes="100vw"
                     src={posterSrc}
                   />
                 </div>
-                <div className="absolute inset-0 z-[1] bg-black/25" />
-                <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/60 via-transparent to-black/30" />
+                <div className="absolute inset-0 z-[1] bg-black/12" />
+                <div className="pointer-events-none absolute inset-0 z-[1] bg-linear-to-t from-black/35 via-transparent to-black/12" />
                 <GridCrosses />
               </motion.div>
 
@@ -478,11 +475,7 @@ export function HeroScrollBrand({
           <span className="inline-flex items-baseline justify-center gap-1">
             {brandWord}
             <span className="translate-y-1 text-[0.35em] not-italic">®</span>
-            <span
-              aria-hidden
-              className="inline-block size-[0.12em] translate-y-2 rounded-full align-middle"
-              style={{ backgroundColor: ACCENT }}
-            />
+     
           </span>
         </motion.h1>
       </motion.div>

@@ -1,0 +1,30 @@
+/**
+ * Custom accent dot (`<AccentCursor />`): hide native pointer.
+ * Overrides must win Tailwind utilities that set `cursor` (e.g. `cursor-pointer`).
+ */
+html[data-accent-cursor="on"] * {
+  /* biome-ignore lint/complexity/noImportantStyles: must beat `cursor-pointer` / etc. sitewide */
+  cursor: none !important;
+}
+
+html[data-accent-cursor="on"] textarea,
+html[data-accent-cursor="on"] [contenteditable="true"],
+html[data-accent-cursor="on"]
+  input:where(
+    :not([type]),
+    [type="text"],
+    [type="search"],
+    [type="tel"],
+    [type="url"],
+    [type="email"],
+    [type="password"],
+    [type="number"]
+  ) {
+  /* biome-ignore lint/complexity/noImportantStyles: carve-out from blanket `cursor:none` */
+  cursor: text !important;
+}
+
+html[data-accent-cursor="on"] select {
+  /* biome-ignore lint/complexity/noImportantStyles: carve-out — not a text caret */
+  cursor: default !important;
+}

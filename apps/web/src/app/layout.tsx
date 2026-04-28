@@ -1,5 +1,7 @@
 import "@workspace/ui/globals.css";
 
+import "@/styles/accent-cursor.css";
+
 import { SanityLive } from "@workspace/sanity/live";
 import {
   Anton,
@@ -13,9 +15,9 @@ import { VisualEditing } from "next-sanity/visual-editing";
 import { Suspense } from "react";
 import { preconnect, prefetchDNS } from "react-dom";
 
+import { ConditionalNavbar } from "@/components/conditional-navbar";
 import { FooterServer, FooterSkeleton } from "@/components/footer";
 import { CombinedJsonLd } from "@/components/json-ld";
-import { ConditionalNavbar } from "@/components/conditional-navbar";
 import { PreviewBar } from "@/components/preview-bar";
 import { Providers } from "@/components/providers";
 import { getNavigationData } from "@/lib/navigation";

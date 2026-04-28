@@ -6,6 +6,7 @@ import { useId } from "react";
 
 import {
   HERO_BRAND_CHROME_ID,
+  HERO_BRAND_NAV_ROW_ID,
   HERO_BRAND_RED,
 } from "@/components/hero/hero-brand-tokens";
 import { LiquidGlassDistortionSvg } from "@/components/hero/liquid-glass-distortion-svg";
@@ -54,14 +55,17 @@ export function HeroBrandChrome() {
           }}
         />
 
-        <div className="relative z-[3] flex w-full items-center justify-between gap-4 px-4 py-2 md:gap-6 md:px-6 md:py-2.5">
+        <div
+          className="relative z-[3] flex w-full items-center justify-between gap-4 px-4 py-2.5 md:gap-6 md:px-6 md:py-3"
+          id={HERO_BRAND_NAV_ROW_ID}
+        >
           <nav
             aria-label="Social shortcuts"
-            className="pointer-events-auto flex min-w-0 flex-wrap items-center justify-start gap-x-3 gap-y-1 md:gap-x-4"
+            className="pointer-events-auto flex min-w-0 flex-wrap items-center justify-start gap-x-3.5 gap-y-1.5 sm:gap-x-4 md:gap-x-5"
           >
             {["WA", "X", "IG", "LI", "EMAIL"].map((label) => (
               <Link
-                className="font-mono text-[10px] uppercase tracking-widest underline-offset-4 hover:underline md:text-[11px]"
+                className="font-mono text-xs uppercase tracking-[0.2em] underline-offset-[3px] hover:underline sm:text-[0.8125rem] md:text-sm"
                 href="#"
                 key={label}
                 style={{ color: accent }}

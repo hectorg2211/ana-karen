@@ -6,6 +6,7 @@ import {
   motion,
   useMotionValue,
   useMotionValueEvent,
+  useReducedMotion,
   useScroll,
   useTransform,
 } from "framer-motion";
@@ -14,6 +15,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import {
   HERO_BRAND_CHROME_ID,
+  HERO_BRAND_NAV_ROW_ID,
   HERO_BRAND_RED,
 } from "@/components/hero/hero-brand-tokens";
 import { useHeroBrandScrollMotion } from "@/contexts/hero-brand-scroll-context";
@@ -29,6 +31,9 @@ const ACCENT = HERO_BRAND_RED;
 /** Legible white copy on busy photography */
 const HERO_COPY_SHADOW =
   "[text-shadow:0_1px_2px_rgba(0,0,0,0.55),0_8px_28px_rgba(0,0,0,0.4)]";
+
+/** Standard ease-in-out (matches common “ease-in-out” timing) */
+const EASE_IN_OUT: [number, number, number, number] = [0.42, 0, 0.58, 1];
 
 /** Matches `animate(..., { ease: [0.45, 0, 0.55, 1] })` on the brand heading — eases scroll-driven hero image + frame */
 const heroScrollEase = cubicBezier(0.45, 0, 0.55, 1);
@@ -165,7 +170,9 @@ export function HeroScrollBrand({
     if (typeof window === "undefined") {
       return;
     }
-    const navEl = document.getElementById(HERO_BRAND_CHROME_ID);
+    const navEl =
+      document.getElementById(HERO_BRAND_NAV_ROW_ID) ??
+      document.getElementById(HERO_BRAND_CHROME_ID);
     const titleEl = brandTitleRef.current;
     const p = headingProgress.get();
     const prevPx = brandLiftPx.get();
@@ -220,9 +227,11 @@ export function HeroScrollBrand({
       requestAnimationFrame(remeasureBrandLift);
     });
     brandResizeObserverRef.current = ro;
-    const navEl = document.getElementById(HERO_BRAND_CHROME_ID);
-    if (navEl) {
-      ro.observe(navEl);
+    const navMeasureEl =
+      document.getElementById(HERO_BRAND_NAV_ROW_ID) ??
+      document.getElementById(HERO_BRAND_CHROME_ID);
+    if (navMeasureEl) {
+      ro.observe(navMeasureEl);
     }
     const titleEl = brandTitleRef.current;
     if (titleEl) {
@@ -257,7 +266,48 @@ export function HeroScrollBrand({
     ([p, px]) => Number(p) * Number(px)
   );
   const brandScale = useTransform(headingProgress, [0, 1], [1, 0.14]);
-  const chromeFade = useTransform(headingProgress, [0, 0.22], [1, 0]);
+  /** All hero overlay copy fades and lifts gently on scroll (not the bottom marquee — that moves into the chrome). */
+  const COPY_SCROLL_HIDE_END = 0.32;
+  const chromeFade = useTransform(
+    headingProgress,
+    [0, COPY_SCROLL_HIDE_END],
+    [1, 0],
+  );
+  const copyExitY = useTransform(
+    headingProgress,
+    [0, COPY_SCROLL_HIDE_END],
+    [0, "-10vh"],
+  );
+
+  const prefersReducedMotion = useReducedMotion();
+  /** Cascade: each step starts after the previous (ease-in-out on every segment) */
+  const heroLoadTiming = prefersReducedMotion
+    ? { duration: 0.01, step: 0 }
+    : { duration: 0.88, step: 0.14 };
+
+  /** Load-in: blurred + shifted up — disabled when prefers-reduced-motion */
+  const heroLoadInitial =
+    prefersReducedMotion
+      ? ({ filter: "blur(0px)", y: 0 })
+      : ({ filter: "blur(22px)", y: 88 });
+  const heroLoadAnimate = { filter: "blur(0px)", y: 0 };
+
+  /** Marquee wrapper: blur-in only — `y` on this layer stole space from measured `brandLiftPx` math and broke nav alignment. */
+  const heroBrandLoadInitial =
+    prefersReducedMotion
+      ? { filter: "blur(0px)" }
+      : { filter: "blur(22px)" };
+  const heroBrandLoadAnimate = { filter: "blur(0px)" };
+
+  /** 0 = subscription, 1 = freedom, 2 = editorial, 3 = marquee */
+  const heroLoadTransition = (cascadeStep: number) =>
+    prefersReducedMotion
+      ? ({ duration: 0.01 } as const)
+      : ({
+          duration: heroLoadTiming.duration,
+          ease: EASE_IN_OUT,
+          delay: heroLoadTiming.step * cascadeStep,
+        } as const);
 
   return (
     <section
@@ -289,35 +339,48 @@ export function HeroScrollBrand({
               <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/60 via-transparent to-black/30" />
               <GridCrosses />
 
-              <motion.div
-                className="pointer-events-none absolute inset-0 z-[3]"
-                style={{ opacity: chromeFade }}
-              >
-                <div className="mx-auto grid h-fit w-full max-w-[min(92rem,calc(100%-1rem))] gap-y-10 px-[min(4vw,1.25rem)] pt-[calc(env(safe-area-inset-top,0px)+clamp(5.25rem,14vw,7.75rem))] pb-6 md:grid-cols-[minmax(0,1fr)_minmax(0,clamp(17rem,32vw,24rem))] md:gap-x-10 md:gap-y-0 md:pb-8 lg:gap-x-16 lg:px-10 lg:pt-[calc(env(safe-area-inset-top,0px)+clamp(5.75rem,12vw,8rem))]">
-                  <div className="max-w-[min(46ch,calc(100vw-3rem))] space-y-5">
-                    <p
-                      className={`font-sans text-balance text-base font-semibold leading-snug tracking-tight text-white md:text-xl md:leading-snug lg:text-[1.35rem] lg:leading-[1.35] ${HERO_COPY_SHADOW}`}
+              <div className="pointer-events-none absolute inset-0 z-[3]">
+                <motion.div
+                  className="mx-auto grid h-fit w-full max-w-[min(96rem,calc(100%-0.75rem))] gap-y-14 px-[min(3vw,1rem)] pt-[calc(env(safe-area-inset-top,0px)+clamp(5.25rem,14vw,7.75rem))] pb-6 md:grid-cols-[minmax(0,1fr)_minmax(0,clamp(22rem,44vw,44rem))] md:gap-x-14 md:gap-y-0 md:pb-8 lg:gap-x-16 lg:px-8 lg:pt-[calc(env(safe-area-inset-top,0px)+clamp(5.75rem,12vw,8rem))]"
+                  style={{ opacity: chromeFade, y: copyExitY }}
+                >
+                  <div className="max-w-[min(64ch,min(94vw,calc(100vw-2.5rem)))] space-y-7 md:space-y-9">
+                    <motion.p
+                      animate={heroLoadAnimate}
+                      className={`font-sans text-balance font-bold leading-[1.15] tracking-[-0.02em] text-white [font-size:clamp(1.25rem,min(8vw,7.25vh),2.75rem)] md:leading-[1.1] ${HERO_COPY_SHADOW}`}
+                      initial={heroLoadInitial}
+                      transition={heroLoadTransition(0)}
                     >
                       {subscriptionLine}
-                    </p>
-                    <p
-                      className={`flex gap-3 border-white/25 border-l-2 pt-0.5 pl-4 font-sans text-[0.8125rem] leading-relaxed tracking-wide text-white/88 md:border-l-[3px] md:pl-5 md:text-[0.9375rem] md:leading-relaxed lg:text-[0.9625rem] ${HERO_COPY_SHADOW}`}
+                    </motion.p>
+                    <motion.p
+                      animate={heroLoadAnimate}
+                      className={`flex w-full flex-row flex-nowrap items-start justify-start gap-x-3 gap-y-0 pt-0.5 text-start font-sans leading-snug tracking-wide text-white [font-size:clamp(0.875rem,min(3.35vw,2.75vh),1.35rem)] md:gap-x-3.5 md:leading-relaxed ${HERO_COPY_SHADOW}`}
+                      initial={heroLoadInitial}
+                      transition={heroLoadTransition(1)}
                     >
                       <span
                         aria-hidden
-                        className="mt-1 inline-block size-2 shrink-0 rounded-full md:mt-1.25 md:size-2.5"
-                        style={{ backgroundColor: ACCENT }}
-                      />
+                        className="relative top-[0.2em] inline-flex flex-none shrink-0 select-none items-center justify-center leading-none"
+                      >
+                        <span
+                          className="box-border aspect-square size-[clamp(12px,3vmin,1.125rem)] rounded-full border-[3.5px] border-solid bg-transparent md:border-4"
+                          style={{ borderColor: ACCENT }}
+                        />
+                      </span>
                       <span className="min-w-0 flex-1">{freedomLine}</span>
-                    </p>
+                    </motion.p>
                   </div>
-                  <p
-                    className={`font-editorial max-w-[26ch] self-start justify-self-start text-start text-[1.25rem] text-balance leading-[1.2] font-semibold tracking-[-0.01em] text-white md:justify-self-end md:text-end md:text-[1.65rem] md:leading-snug lg:text-[1.85rem] lg:leading-snug xl:text-[2rem] xl:tracking-[-0.015em] ${HERO_COPY_SHADOW}`}
+                  <motion.p
+                    animate={heroLoadAnimate}
+                    className={`font-editorial max-w-[22ch] self-start justify-self-start text-start text-balance font-semibold leading-[1.06] tracking-[-0.03em] text-white [font-size:clamp(2.25rem,min(14vw,11vh),4.5rem)] sm:max-w-[26ch] md:justify-self-end md:text-end md:leading-[1.03] lg:max-w-[30ch] lg:leading-[1.01] ${HERO_COPY_SHADOW}`}
+                    initial={heroLoadInitial}
+                    transition={heroLoadTransition(2)}
                   >
                     {editorialLine}
-                  </p>
-                </div>
-              </motion.div>
+                  </motion.p>
+                </motion.div>
+              </div>
             </motion.div>
           </motion.div>
         </div>
@@ -325,10 +388,15 @@ export function HeroScrollBrand({
 
       {/* Bottom-anchors the marquee; `brandLift` moves it toward the navbar on collapse */}
       {/* Above `HeroBrandChrome` (z-120) when the word animates into the header strip */}
-      <div className="pointer-events-none fixed inset-0 z-[130] flex flex-col items-center justify-end px-[min(4vw,1rem)] pb-[calc(env(safe-area-inset-bottom,0px)+clamp(4rem,11vh,6.5rem))]">
+      <motion.div
+        animate={heroBrandLoadAnimate}
+        className="pointer-events-none fixed inset-0 z-[130] flex flex-col items-center justify-end px-[min(1.25vw,0.65rem)] pb-[calc(env(safe-area-inset-bottom,0px)+clamp(2.75rem,8vh,5rem))]"
+        initial={heroBrandLoadInitial}
+        transition={heroLoadTransition(3)}
+      >
         <motion.h1
           ref={onBrandTitleRef}
-          className="pointer-events-none w-[min(98vw,1400px)] max-w-[100%] text-center font-[family-name:var(--font-hero-brand)] text-[clamp(4rem,22vw,14rem)] leading-[0.85] font-normal tracking-tight uppercase"
+          className="pointer-events-none w-full max-w-[96vw] text-center font-[family-name:var(--font-hero-brand)] font-normal uppercase leading-[0.82] tracking-[-0.02em] [font-size:clamp(4.25rem,min(34vw,32vmin),30rem)]"
           style={{
             transformOrigin: brandTransformOrigin,
             y: brandLift,
@@ -339,14 +407,10 @@ export function HeroScrollBrand({
           <span className="inline-flex items-baseline justify-center gap-1">
             {brandWord}
             <span className="translate-y-1 text-[0.35em] not-italic">®</span>
-            <span
-              aria-hidden
-              className="inline-block size-[0.12em] translate-y-2 rounded-full align-middle"
-              style={{ backgroundColor: ACCENT }}
-            />
+      
           </span>
         </motion.h1>
-      </div>
+      </motion.div>
     </section>
   );
 }

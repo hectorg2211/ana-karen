@@ -24,7 +24,7 @@ import { useHeroBrandScrollMotion } from "@/contexts/hero-brand-scroll-context";
 const HEADING_EXPAND_BELOW_SCROLL_PX = 40;
 
 const DEFAULT_POSTER =
-  "https://images.unsplash.com/photo-1583407723467-9b2d22504831?q=80&w=735&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
+  "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
 
 const ACCENT = HERO_BRAND_RED;
 

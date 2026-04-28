@@ -225,7 +225,12 @@ export function GrungeHomeStatic() {
       {/* Full-viewport hero: fixed chrome is a sibling, not nested inside the scroll section */}
       <div className="w-full min-w-0 bg-background">
         <HeroBrandChrome />
-        <HeroScrollBrand brandWord="TRASVINA" />
+        <HeroScrollBrand
+          brandWord="TRASVINA"
+          editorialLine="From space and stills to the language of the frame—"
+          freedomLine="Every delivery is tuned to read visual, dynamic, and unmistakably cinematic on screen."
+          subscriptionLine="Interior design and photography, stretched into production design for film."
+        />
       </div>
       <main
         className="mx-auto mb-12 mt-0 flex w-full max-w-[min(92rem,100vw-1.5rem)] flex-col gap-20 md:mb-16 md:gap-24"

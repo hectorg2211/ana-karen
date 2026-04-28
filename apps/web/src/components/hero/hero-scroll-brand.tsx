@@ -91,9 +91,9 @@ function GridCrosses() {
 export function HeroScrollBrand({
   posterSrc = DEFAULT_POSTER,
   brandWord = "YOUR NAME",
-  subscriptionLine = "One subscription, unlimited design iterations.",
-  freedomLine = "Freedom beyond the traditional project scope",
-  editorialLine = "The Creative Agency—",
+  subscriptionLine = "Interior design and photography, stretched into production design for film.",
+  freedomLine = "Every delivery is tuned to read visual, dynamic, and unmistakably cinematic on screen.",
+  editorialLine = "From space and stills to the language of the frame—",
 }: HeroScrollBrandProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const brandScroll = useHeroBrandScrollMotion();
@@ -271,12 +271,12 @@ export function HeroScrollBrand({
   const chromeFade = useTransform(
     headingProgress,
     [0, COPY_SCROLL_HIDE_END],
-    [1, 0],
+    [1, 0]
   );
   const copyExitY = useTransform(
     headingProgress,
     [0, COPY_SCROLL_HIDE_END],
-    [0, "-10vh"],
+    [0, "-10vh"]
   );
 
   const prefersReducedMotion = useReducedMotion();
@@ -285,19 +285,26 @@ export function HeroScrollBrand({
     ? { duration: 0.01, step: 0 }
     : { duration: 0.88, step: 0.14 };
 
-  /** Load-in: blurred + shifted up — disabled when prefers-reduced-motion */
-  const heroLoadInitial =
-    prefersReducedMotion
-      ? ({ filter: "blur(0px)", y: 0 })
-      : ({ filter: "blur(22px)", y: 88 });
-  const heroLoadAnimate = { filter: "blur(0px)", y: 0 };
+  /** Load-in: hidden (opacity 0) → blurred rise → full clarity at opacity 1 */
+  const heroLoadInitial = prefersReducedMotion
+    ? { filter: "blur(0px)", opacity: 1, y: 0 }
+    : { filter: "blur(22px)", opacity: 0, y: 88 };
+  const heroLoadAnimate = { filter: "blur(0px)", opacity: 1, y: 0 };
 
-  /** Marquee wrapper: blur-in only — `y` on this layer stole space from measured `brandLiftPx` math and broke nav alignment. */
-  const heroBrandLoadInitial =
-    prefersReducedMotion
-      ? { filter: "blur(0px)" }
-      : { filter: "blur(22px)" };
-  const heroBrandLoadAnimate = { filter: "blur(0px)" };
+  /** Marquee shell: blur + fade — no `y` here (would break measured `brandLiftPx`). */
+  const heroBrandLoadInitial = prefersReducedMotion
+    ? { filter: "blur(0px)", opacity: 1 }
+    : { filter: "blur(22px)", opacity: 0 };
+  const heroBrandLoadAnimate = { filter: "blur(0px)", opacity: 1 };
+
+  /** Poster + overlays (+ grid) fade in together on first paint */
+  const heroBackdropLoadInitial = prefersReducedMotion
+    ? { opacity: 1 }
+    : { opacity: 0 };
+  const heroBackdropLoadAnimate = { opacity: 1 };
+  const heroBackdropLoadTransition = prefersReducedMotion
+    ? { duration: 0.01 }
+    : ({ duration: 0.72, ease: EASE_IN_OUT } as const);
 
   /** 0 = subscription, 1 = freedom, 2 = editorial, 3 = marquee */
   const heroLoadTransition = (cascadeStep: number) =>
@@ -325,19 +332,26 @@ export function HeroScrollBrand({
               className="relative h-full w-full max-w-none overflow-hidden"
               style={{ scale: imageScale }}
             >
-              <div className="absolute inset-0 z-0">
-                <Image
-                  alt="Editorial portrait with bold color grading"
-                  className="rounded-none object-cover"
-                  fill
-                  priority
-                  sizes="100vw"
-                  src={posterSrc}
-                />
-              </div>
-              <div className="absolute inset-0 z-[1] bg-black/25" />
-              <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/60 via-transparent to-black/30" />
-              <GridCrosses />
+              <motion.div
+                animate={heroBackdropLoadAnimate}
+                className="absolute inset-0"
+                initial={heroBackdropLoadInitial}
+                transition={heroBackdropLoadTransition}
+              >
+                <div className="absolute inset-0 z-0">
+                  <Image
+                    alt="Editorial portrait with bold color grading"
+                    className="rounded-none object-cover"
+                    fill
+                    priority
+                    sizes="100vw"
+                    src={posterSrc}
+                  />
+                </div>
+                <div className="absolute inset-0 z-[1] bg-black/25" />
+                <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/60 via-transparent to-black/30" />
+                <GridCrosses />
+              </motion.div>
 
               <div className="pointer-events-none absolute inset-0 z-[3]">
                 <motion.div
@@ -407,7 +421,11 @@ export function HeroScrollBrand({
           <span className="inline-flex items-baseline justify-center gap-1">
             {brandWord}
             <span className="translate-y-1 text-[0.35em] not-italic">®</span>
-      
+            <span
+              aria-hidden
+              className="inline-block size-[0.12em] translate-y-2 rounded-full align-middle"
+              style={{ backgroundColor: ACCENT }}
+            />
           </span>
         </motion.h1>
       </motion.div>

@@ -8,7 +8,6 @@ import { useState } from "react";
 import useSWR from "swr";
 
 import { useHeroBrandScrollMotion } from "@/contexts/hero-brand-scroll-context";
-
 import type { ColumnLink, NavColumn, NavigationData } from "@/types";
 import { MenuLink } from "./elements/menu-link";
 import { SanityButtons } from "./elements/sanity-buttons";
@@ -96,7 +95,7 @@ function DesktopColumnLink({
 
 function NavbarSkeleton() {
   return (
-    <header className="sticky top-0 z-40 w-full border-foreground border-b-4 bg-background/95 backdrop-blur-[2px]">
+    <header className="sticky top-0 z-40 w-full border-foreground border-b-4 bg-transparent">
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center justify-between md:h-[4.25rem]">
           {/* Logo skeleton - matches Logo component dimensions: width={120} height={40} */}
@@ -169,7 +168,7 @@ export function Navbar({
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full border-foreground border-b-4 bg-background/95 backdrop-blur-[2px] md:border-b-[6px]">
+    <header className="sticky top-0 z-40 w-full border-foreground border-b-4 bg-transparent md:border-b-[6px]">
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center justify-between md:h-[4.25rem]">
           {/* Logo */}

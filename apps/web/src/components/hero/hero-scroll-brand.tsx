@@ -2,6 +2,7 @@
 
 import {
   animate,
+  cubicBezier,
   motion,
   useMotionValue,
   useMotionValueEvent,
@@ -9,18 +10,24 @@ import {
   useTransform,
 } from "framer-motion";
 import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
-import { HERO_BRAND_RED } from "@/components/hero/hero-brand-tokens";
+import {
+  HERO_BRAND_CHROME_ID,
+  HERO_BRAND_RED,
+} from "@/components/hero/hero-brand-tokens";
 import { useHeroBrandScrollMotion } from "@/contexts/hero-brand-scroll-context";
 
 /** Beyond this window scroll distance (px), the heading snaps its animation to “in header”; below it snaps back when near top */
 const HEADING_EXPAND_BELOW_SCROLL_PX = 40;
 
 const DEFAULT_POSTER =
-  "https://images.unsplash.com/photo-1553877522-43269d4ea984?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
+  "https://images.unsplash.com/photo-1583407723467-9b2d22504831?q=80&w=735&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
 
 const ACCENT = HERO_BRAND_RED;
+
+/** Matches `animate(..., { ease: [0.45, 0, 0.55, 1] })` on the brand heading — eases scroll-driven hero image + frame */
+const heroScrollEase = cubicBezier(0.45, 0, 0.55, 1);
 
 function getWindowScrollY(): number {
   if (typeof window === "undefined") {
@@ -68,7 +75,7 @@ function GridCrosses() {
 }
 
 /**
- * Full-viewport cinematic hero (black / red): scroll-driven image scale + framed area,
+ * Full-viewport cinematic hero: scroll-driven image scale + framed area (frame matches page background),
  * fixed brand heading that translates toward the nav zone via Framer Motion.
  * Pair with `<HeroBrandChrome />` fixed above (not nested here).
  */
@@ -128,23 +135,136 @@ export function HeroScrollBrand({
     };
   }, [brandScroll]);
 
-  const imageScale = useTransform(scrollYProgress, [0, 0.92], [1, 0.78]);
-  const framePad = useTransform(scrollYProgress, [0, 1], ["0px", "28px"]);
-  /** Top edge of the fixed word: start low, end just under the viewport top (header zone) */
-  const brandTop = useTransform(headingProgress, [0, 1], ["76vh", "12px"]);
+  const imageScale = useTransform(scrollYProgress, (progress) => {
+    const lin = Math.min(Math.max(progress / 0.92, 0), 1);
+    return 1 + (0.78 - 1) * heroScrollEase(lin);
+  });
+  const framePad = useTransform(scrollYProgress, (progress) => {
+    const lin = Math.min(Math.max(progress, 0), 1);
+    return `${heroScrollEase(lin) * 28}px`;
+  });
+  const brandTitleRef = useRef<HTMLHeadingElement | null>(null);
+  /** Keeps the title wired into the same ResizeObserver after `motion` attaches the `<h1>` ref */
+  const brandResizeObserverRef = useRef<ResizeObserver | null>(null);
+  /** Pixel delta so that at progress 1 the brand’s vertical center matches the live chrome `<header>` band. */
+  const brandLiftPx = useMotionValue(0);
+
+  const fallbackLiftPx = useCallback(() => {
+    if (typeof window === "undefined") {
+      return 0;
+    }
+    /** Matches the previous ~−72vh tuning when DOM measure isn’t ready yet */
+    return -Math.min(window.innerHeight * 0.72, 960);
+  }, []);
+
+  const remeasureBrandLift = useCallback(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    const navEl = document.getElementById(HERO_BRAND_CHROME_ID);
+    const titleEl = brandTitleRef.current;
+    const p = headingProgress.get();
+    const prevPx = brandLiftPx.get();
+
+    if (!(navEl && titleEl)) {
+      brandLiftPx.set(fallbackLiftPx());
+      return;
+    }
+
+    const nav = navEl.getBoundingClientRect();
+    const title = titleEl.getBoundingClientRect();
+    const navMidY = nav.top + nav.height / 2;
+    const titleMidY = title.top + title.height / 2;
+
+    if (p < 0.05) {
+      brandLiftPx.set(navMidY - titleMidY);
+      return;
+    }
+
+    const titleMidRestApprox = titleMidY - p * prevPx;
+    brandLiftPx.set(navMidY - titleMidRestApprox);
+  }, [brandLiftPx, fallbackLiftPx, headingProgress]);
+
+  /** `motion.*` can attach slightly late vs our first layout pass — remeasure once the node exists (+ after fonts settle). */
+  const onBrandTitleRef = useCallback(
+    (node: HTMLHeadingElement | null) => {
+      brandTitleRef.current = node;
+      if (!node) {
+        return;
+      }
+      queueMicrotask(() => {
+        brandResizeObserverRef.current?.observe(node);
+        remeasureBrandLift();
+      });
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          remeasureBrandLift();
+        });
+      });
+      if (typeof document !== "undefined" && document.fonts?.ready) {
+        void document.fonts.ready.then(() => {
+          remeasureBrandLift();
+        });
+      }
+    },
+    [remeasureBrandLift]
+  );
+
+  useLayoutEffect(() => {
+    remeasureBrandLift();
+    const ro = new ResizeObserver(() => {
+      requestAnimationFrame(remeasureBrandLift);
+    });
+    brandResizeObserverRef.current = ro;
+    const navEl = document.getElementById(HERO_BRAND_CHROME_ID);
+    if (navEl) {
+      ro.observe(navEl);
+    }
+    const titleEl = brandTitleRef.current;
+    if (titleEl) {
+      ro.observe(titleEl);
+    }
+    window.addEventListener("resize", remeasureBrandLift);
+    return () => {
+      brandResizeObserverRef.current = null;
+      ro.disconnect();
+      window.removeEventListener("resize", remeasureBrandLift);
+    };
+  }, [remeasureBrandLift]);
+
+  useEffect(() => {
+    /** Cover Strict Mode double mount + late sibling paint */
+    const t = window.setTimeout(() => {
+      remeasureBrandLift();
+    }, 0);
+    return () => {
+      window.clearTimeout(t);
+    };
+  }, [remeasureBrandLift]);
+
+  /** Rest: pivot bottom-center (`50% 100%`). Collapsed: center origin so the mini word sits in the nav band */
+  const brandTransformOrigin = useTransform(
+    headingProgress,
+    [0, 1],
+    ["50% 100%", "50% 50%"]
+  );
+  const brandLift = useTransform(
+    [headingProgress, brandLiftPx],
+    ([p, px]) => Number(p) * Number(px)
+  );
   const brandScale = useTransform(headingProgress, [0, 1], [1, 0.22]);
   const chromeFade = useTransform(headingProgress, [0, 0.22], [1, 0]);
 
   return (
     <section
-      className="relative min-h-[200vh] w-full min-w-0 bg-black text-white"
+      className="relative min-h-[200vh] w-full min-w-0 bg-background"
       id="hero-scroll-brand"
       ref={sectionRef}
     >
       <div className="sticky top-0 h-[100svh] min-h-[100dvh] w-full overflow-hidden">
         <div className="relative h-full w-full min-h-[100dvh] p-0">
           <motion.div
-            className="relative flex h-full w-full items-stretch justify-center bg-black"
+            className="relative flex h-full w-full items-stretch justify-center bg-background"
             style={{ padding: framePad }}
           >
             <motion.div
@@ -164,15 +284,6 @@ export function HeroScrollBrand({
               <div className="absolute inset-0 z-[1] bg-black/25" />
               <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-black/60 via-transparent to-black/30" />
               <GridCrosses />
-
-              <div
-                aria-hidden
-                className="pointer-events-none absolute top-[38%] right-[12%] z-[2] size-4 rounded-full shadow-lg"
-                style={{
-                  backgroundColor: ACCENT,
-                  boxShadow: `0 0 24px ${ACCENT}`,
-                }}
-              />
 
               <motion.div
                 className="absolute inset-0 z-[3] flex flex-col justify-between p-4 pt-20 md:p-8 md:pt-24"
@@ -201,25 +312,30 @@ export function HeroScrollBrand({
         </div>
       </div>
 
-      <motion.h1
-        className="pointer-events-none fixed left-1/2 z-[100] w-[min(98vw,1200px)] origin-top text-center font-[family-name:var(--font-hero-brand)] text-[clamp(2.5rem,14vw,7.5rem)] leading-[0.85] font-normal tracking-tight uppercase"
-        style={{
-          top: brandTop,
-          x: "-50%",
-          scale: brandScale,
-          color: ACCENT,
-        }}
-      >
-        <span className="inline-flex items-baseline justify-center gap-1">
-          {brandWord}
-          <span className="translate-y-1 text-[0.35em] not-italic">®</span>
-          <span
-            aria-hidden
-            className="inline-block size-[0.12em] translate-y-2 rounded-full align-middle"
-            style={{ backgroundColor: ACCENT }}
-          />
-        </span>
-      </motion.h1>
+      {/* Bottom-anchors the marquee; `brandLift` moves it toward the navbar on collapse */}
+      {/* Above `HeroBrandChrome` (z-120) when the word animates into the header strip */}
+      <div className="pointer-events-none fixed inset-0 z-[130] flex flex-col items-center justify-end px-[min(4vw,1rem)] pb-[calc(env(safe-area-inset-bottom,0px)+clamp(4rem,11vh,6.5rem))]">
+        <motion.h1
+          ref={onBrandTitleRef}
+          className="pointer-events-none w-[min(98vw,1200px)] max-w-[100%] text-center font-[family-name:var(--font-hero-brand)] text-[clamp(2.5rem,14vw,7.5rem)] leading-[0.85] font-normal tracking-tight uppercase"
+          style={{
+            transformOrigin: brandTransformOrigin,
+            y: brandLift,
+            scale: brandScale,
+            color: ACCENT,
+          }}
+        >
+          <span className="inline-flex items-baseline justify-center gap-1">
+            {brandWord}
+            <span className="translate-y-1 text-[0.35em] not-italic">®</span>
+            <span
+              aria-hidden
+              className="inline-block size-[0.12em] translate-y-2 rounded-full align-middle"
+              style={{ backgroundColor: ACCENT }}
+            />
+          </span>
+        </motion.h1>
+      </div>
     </section>
   );
 }

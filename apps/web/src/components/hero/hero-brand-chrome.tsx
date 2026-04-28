@@ -4,13 +4,16 @@ import { motion, useTransform } from "framer-motion";
 import Link from "next/link";
 import { useId } from "react";
 
-import { HERO_BRAND_RED } from "@/components/hero/hero-brand-tokens";
+import {
+  HERO_BRAND_CHROME_ID,
+  HERO_BRAND_RED,
+} from "@/components/hero/hero-brand-tokens";
 import { LiquidGlassDistortionSvg } from "@/components/hero/liquid-glass-distortion-svg";
 import { useHeroBrandScrollMotion } from "@/contexts/hero-brand-scroll-context";
 
 /**
- * Top social + menu row. macOS-style “liquid glass” (blur + SVG displacement +
- * frosted tint + inset shine), scroll-strengthened, based on lucasromerodb/liquid-glass-effect-macos.
+ * Top social + menu row — scroll-strengthened blur + SVG displacement (“liquid glass”).
+ * No tinted/satin overlays: those stacked into an off-tone band behind the chrome on light heroes.
  *
  * NOTE: Don’t wrap `backdrop-filter` in a `mask-*` ancestor — Chromium/WebKit often drop /
  * corrupt backdrop blur behind masks.
@@ -21,34 +24,25 @@ export function HeroBrandChrome() {
 
   const filterId = `liquid-glass-${useId().replace(/:/g, "")}`;
 
-  /** Blur + tints track progress smoothly; SVG displacement scale is driven in the filter */
   const liquidBackdrop = useTransform(
     scrollProgress,
     [0, 1],
-    ["blur(0px)", "blur(7px)"],
+    ["blur(0px)", "blur(7px)"]
   );
 
   const liquidGlassFilter = `url(#${filterId})`;
 
-  const readTint = useTransform(
-    scrollProgress,
-    [0, 1],
-    ["rgba(0,0,0,0)", "rgba(0,0,0,0.1)"],
-  );
-
-  const edgeFade = useTransform(scrollProgress, [0, 1], [0, 0.04]);
-
-  const specOpacity = useTransform(scrollProgress, [0, 1], [0, 0.07]);
-
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-[120]">
+    <header
+      className="pointer-events-none fixed inset-x-0 top-0 z-[120]"
+      id={HERO_BRAND_CHROME_ID}
+    >
       <LiquidGlassDistortionSvg
         filterId={filterId}
         scrollProgress={scrollProgress}
       />
 
       <motion.div className="relative isolate border-0 pt-0 shadow-none outline-none">
-        {/* backdrop + filter MUST NOT live under mask-image (fixes “no blur” regression) */}
         <motion.div
           aria-hidden
           className="pointer-events-none absolute inset-0 z-0 isolate"
@@ -59,26 +53,6 @@ export function HeroBrandChrome() {
             filter: liquidGlassFilter,
           }}
         />
-
-        <motion.div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 z-[1]"
-          style={{ backgroundColor: readTint }}
-        />
-
-        <motion.div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-b from-white/[0.04] via-transparent to-transparent"
-          style={{ opacity: specOpacity }}
-        />
-
-        <motion.div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 z-[2]"
-          style={{ opacity: edgeFade }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-black via-transparent to-black" />
-        </motion.div>
 
         <div className="relative z-[3] flex w-full items-center justify-between gap-4 px-4 py-2 md:gap-6 md:px-6 md:py-2.5">
           <nav

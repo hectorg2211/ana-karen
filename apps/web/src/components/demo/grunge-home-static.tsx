@@ -5,8 +5,9 @@
  * Feature cards are inlined (static Lucide icons) so this file stays a Server Component.
  * `FeatureCardsWithIcon` + `SanityIcon` use `DynamicIcon` and require a client boundary.
  */
-import Link from "next/link";
+
 import { MoonStar, PenLine, Zap } from "lucide-react";
+import Link from "next/link";
 
 import { HeroBrandChrome } from "@/components/hero/hero-brand-chrome";
 import { HeroScrollBrand } from "@/components/hero/hero-scroll-brand";
@@ -222,7 +223,7 @@ export function GrungeHomeStatic() {
   return (
     <>
       {/* Full-viewport hero: fixed chrome is a sibling, not nested inside the scroll section */}
-      <div className="w-full min-w-0 bg-black">
+      <div className="w-full min-w-0 bg-background">
         <HeroBrandChrome />
         <HeroScrollBrand brandWord="TRASVINA" />
       </div>

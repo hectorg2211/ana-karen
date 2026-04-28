@@ -1,20 +1,42 @@
 "use client";
 
+import { cn } from "@workspace/ui/lib/utils";
+import type { MotionValue } from "framer-motion";
 import {
+  AnimatePresence,
   motion,
+  useMotionValue,
   useReducedMotion,
   useScroll,
   useTransform,
 } from "framer-motion";
 import Image from "next/image";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 
+import { ACCENT_CURSOR_DOT_PX } from "@/components/accent-cursor";
 import { HERO_BRAND_RED } from "@/components/hero/hero-brand-tokens";
+
+/** Big visit disk (matches animation end size) */
+const VISIT_DISK_PX = 88;
+/** Final fill: cream at lower opacity (see opaque red → this morph) */
+const VISIT_DISK_CREAM = "rgba(245, 230, 212, 0.52)";
+const VISIT_MORPH_SECONDS = 1.45;
 
 export type PosterArchiveSlide = {
   /** Short caption for AT (avoid literal “image”) */
   alt: string;
   src: string;
+  /** Target route or absolute URL — card behaves as primary link */
+  href: string;
 };
 
 export type PosterArchiveHorizontalProps = {
@@ -39,27 +61,34 @@ const DEFAULT_SLIDES: PosterArchiveSlide[] = [
   {
     alt: "Crimson festival poster with bold serif title",
     src: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=720&q=80",
+    href: "/work/crimson-festival-mock",
   },
   {
     alt: "Teal collage with fragmented typography",
     src: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=720&q=80",
+    href: "/work/teal-collage-mock",
   },
   {
     alt: "Vintage magazine cover with ornate border",
     src: "https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?auto=format&fit=crop&w=720&q=80",
+    href: "/work/vintage-magazine-mock",
   },
   {
     alt: "Muted forest scene with serif overlay",
     src: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=720&q=80",
+    href: "/work/forest-mock",
   },
   {
     alt: "Vintage magazine cover with ornate border",
     src: "https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?auto=format&fit=crop&w=720&q=80",
+    href: "/work/vintage-magazine-mock",
   },
   {
     alt: "Muted forest scene with serif overlay",
     src: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=720&q=80",
+    href: "/work/forest-mock",
   },
+
 ];
 
 /** Default vertical scroll devoted to stacking (spread → CD overlap). */
@@ -84,6 +113,92 @@ function clampSectionThroughProgress(sectionEl: HTMLElement | null): number {
   const rangePx = Math.max(1, sectionEl.offsetHeight - innerH);
   const rect = sectionEl.getBoundingClientRect();
   return Math.min(1, Math.max(0, -rect.top / rangePx));
+}
+
+function isExternalHref(href: string): boolean {
+  return href.startsWith("http://") || href.startsWith("https://");
+}
+
+function externalLinkProps(href: string) {
+  if (isExternalHref(href)) {
+    return { rel: "noopener noreferrer" as const, target: "_blank" as const };
+  }
+  return {};
+}
+
+type VisitPosterDiskMorphProps = {
+  /** Stable motion values — AnimatePresence exit keeps the node from receiving new React props; MVs still drive DOM position. */
+  readonly x: MotionValue<number>;
+  readonly y: MotionValue<number>;
+};
+
+const VISIT_DISK_EASE = [0.2, 0.94, 0.32, 0.98] as const;
+
+const visitLabelVariants = {
+  initial: {
+    opacity: 0,
+  },
+  entering: {
+    opacity: 1,
+    transition: {
+      delay: VISIT_MORPH_SECONDS * 0.62,
+      duration: VISIT_MORPH_SECONDS * 0.42,
+      ease: VISIT_DISK_EASE,
+    },
+  },
+  exiting: {
+    opacity: 0,
+    transition: {
+      duration: 0.22,
+      ease: VISIT_DISK_EASE,
+    },
+  },
+};
+
+function VisitPosterDiskMorph({ x, y }: VisitPosterDiskMorphProps) {
+  /** Same diameter ratio as accent dot → morph reads as dot ↔ pill */
+  const initialScale = ACCENT_CURSOR_DOT_PX / VISIT_DISK_PX;
+
+  return (
+    <motion.div
+      animate={{
+        backgroundColor: [HERO_BRAND_RED, VISIT_DISK_CREAM],
+        scale: [initialScale, 1],
+      }}
+      aria-hidden
+      className="-translate-x-1/2 -translate-y-1/2 pointer-events-none fixed z-45000 flex items-center justify-center rounded-full backdrop-blur-xl"
+      exit={{
+        backgroundColor: HERO_BRAND_RED,
+        scale: initialScale,
+      }}
+      initial={{
+        backgroundColor: HERO_BRAND_RED,
+        opacity: 1,
+        scale: initialScale,
+      }}
+      role="presentation"
+      style={{
+        height: VISIT_DISK_PX,
+        left: x,
+        top: y,
+        width: VISIT_DISK_PX,
+      }}
+      transition={{
+        duration: VISIT_MORPH_SECONDS,
+        ease: VISIT_DISK_EASE,
+      }}
+    >
+      <motion.span
+        animate="entering"
+        className="font-graffiti text-foreground/90 text-[11px] uppercase tracking-[0.22em]"
+        exit="exiting"
+        initial="initial"
+        variants={visitLabelVariants}
+      >
+        Visit
+      </motion.span>
+    </motion.div>
+  );
 }
 
 /**
@@ -111,6 +226,30 @@ export function PosterArchiveHorizontal({
   const [tilePx, setTilePx] = useState(480);
   /** `null` until first `ResizeObserver` so we do not treat width 0 as infinite pan */
   const [viewportInnerW, setViewportInnerW] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const [coarsePointer, setCoarsePointer] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    setCoarsePointer(window.matchMedia("(pointer: coarse)").matches);
+  }, []);
+
+  const useCustomHoverCursor =
+    mounted && !(reduceMotion ?? false) && !coarsePointer;
+
+  const visitPointerX = useMotionValue(0);
+  const visitPointerY = useMotionValue(0);
+  const [hoveredArchiveIndex, setHoveredArchiveIndex] = useState<number | null>(
+    null
+  );
+  const [visitLayerMounted, setVisitLayerMounted] = useState(false);
+  const [visitExitRunning, setVisitExitRunning] = useState(false);
+  const visitMountedRef = useRef(false);
+  visitMountedRef.current = visitLayerMounted;
+
+  const lockNativeVisitCursor =
+    useCustomHoverCursor &&
+    (hoveredArchiveIndex !== null || visitExitRunning);
 
   const n = slides.length;
 
@@ -225,11 +364,88 @@ export function PosterArchiveHorizontal({
     [marginAfterFirstStart, marginAfterFirstEnd]
   );
 
-  /** Outer height measured so `(section.offsetHeight − window.innerHeight) ≈ scrollExtraPx` → progress aligns with pixels */
+  /** Outer height measured so `(section.offsetHeight − innerHeight) ≈ scrollExtraPx` → progress aligns with pixels */
   const scrollTunnelHeightStyle =
     stickyBlockHpx > 0
       ? `${stickyBlockHpx + scrollExtraPx}px`
       : `calc((100vh - var(--site-sticky-top-offset)) + ${scrollExtraPx}px)`;
+
+  useEffect(() => {
+    function clearHoverOnWindowBlur() {
+      setHoveredArchiveIndex(null);
+      if (visitMountedRef.current) {
+        setVisitExitRunning(true);
+      }
+      setVisitLayerMounted(false);
+    }
+    window.addEventListener("blur", clearHoverOnWindowBlur);
+    return () => {
+      window.removeEventListener("blur", clearHoverOnWindowBlur);
+    };
+  }, []);
+
+  useEffect(
+    () => () =>
+      document.documentElement.removeAttribute("data-poster-visit-hover"),
+    []
+  );
+
+  /** While the visit disk morph is overlaid / exiting, accent dot stays hidden via `data-poster-visit-hover`; set on hover, cleared after exit animation. */
+  useLayoutEffect(() => {
+    if (!(mounted && useCustomHoverCursor)) {
+      return;
+    }
+    if (visitLayerMounted) {
+      document.documentElement.setAttribute("data-poster-visit-hover", "on");
+    }
+  }, [mounted, useCustomHoverCursor, visitLayerMounted]);
+
+  /**
+   * Link `mousemove` stops after leave, so without this the morph stays frozen over the poster
+   * while the exit tween runs — follow real pointer whenever the overlay is mounted or exiting.
+   */
+  useLayoutEffect(() => {
+    if (!(mounted && useCustomHoverCursor)) {
+      return;
+    }
+    if (!(visitLayerMounted || visitExitRunning)) {
+      return;
+    }
+
+    function onPointerMove(ev: PointerEvent) {
+      visitPointerX.set(ev.clientX);
+      visitPointerY.set(ev.clientY);
+    }
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+    };
+  }, [mounted, useCustomHoverCursor, visitExitRunning, visitLayerMounted]);
+
+  const portalCursor =
+    mounted &&
+    typeof document !== "undefined" &&
+    useCustomHoverCursor &&
+    createPortal(
+      <AnimatePresence
+        mode="sync"
+        onExitComplete={() => {
+          setVisitExitRunning(false);
+          document.documentElement.removeAttribute("data-poster-visit-hover");
+        }}
+      >
+        {visitLayerMounted ? (
+          <VisitPosterDiskMorph
+            key="poster-visit-morph"
+            x={visitPointerX}
+            y={visitPointerY}
+          />
+        ) : null}
+      </AnimatePresence>,
+      document.body
+    );
 
   if (reduceMotion) {
     return (
@@ -248,20 +464,32 @@ export function PosterArchiveHorizontal({
           </header>
           <div className="max-h-[min(70vh,640px)] min-h-[200px] w-full overflow-x-auto pb-4">
             <div className="flex w-max shrink-0 justify-end gap-0 ps-[224px] md:ps-[352px]">
-              {slides.map((slide, index) => (
-                <figure
-                  className="relative aspect-square h-[min(66.667vh,65rem)] w-[min(66.667vh,65rem)] max-w-[min(92vw,1040px)] shrink-0 overflow-hidden bg-muted"
-                  key={`${slide.src}-${index.toString()}`}
-                >
-                  <Image
-                    alt={slide.alt}
-                    className="object-cover"
-                    fill
-                    sizes="(max-width: 768px) 45vw, 280px"
-                    src={slide.src}
-                  />
-                </figure>
-              ))}
+              {slides.map((slide, index) => {
+                const foreign = externalLinkProps(slide.href);
+                return (
+                  <figure
+                    className="relative aspect-square h-[min(66.667vh,65rem)] w-[min(66.667vh,65rem)] max-w-[min(92vw,1040px)] shrink-0 overflow-hidden bg-muted transition-opacity hover:opacity-95 focus-within:opacity-95 focus-within:ring-2 focus-within:ring-ring"
+                    key={`${slide.href}-${index.toString()}`}
+                  >
+                    <Link
+                      aria-label={`Visit: ${slide.alt}`}
+                      className="relative block size-full outline-offset-4"
+                      href={slide.href}
+                      {...foreign}
+                      prefetch={!isExternalHref(slide.href)}
+                    >
+                      <Image
+                        alt={slide.alt}
+                        className="object-cover select-none"
+                        draggable={false}
+                        fill
+                        sizes="(max-width: 768px) 45vw, 280px"
+                        src={slide.src}
+                      />
+                    </Link>
+                  </figure>
+                );
+              })}
             </div>
           </div>
           {watermark ? (
@@ -284,6 +512,7 @@ export function PosterArchiveHorizontal({
       ref={sectionRef}
       style={{ height: scrollTunnelHeightStyle }}
     >
+      {portalCursor}
       <div
         className="sticky top-(--site-sticky-top-offset) flex h-[calc(100vh-var(--site-sticky-top-offset))] min-h-112 w-full flex-col overflow-hidden pt-4 md:pt-6"
         ref={stickyRef}
@@ -306,27 +535,61 @@ export function PosterArchiveHorizontal({
             ref={trackRef}
             style={{ x: panX }}
           >
-            {slides.map((slide, index) => (
-              <motion.figure
-                className="relative shrink-0 overflow-hidden bg-muted"
-                key={`${slide.src}-${index.toString()}`}
-                style={{
-                  height: tilePx,
-                  marginInlineStart: index === 0 ? 0 : marginStack,
-                  width: tilePx,
-                  zIndex: index,
-                }}
-              >
-                <Image
-                  alt={slide.alt}
-                  className="object-cover"
-                  fill
-                  priority={index < 2}
-                  sizes="(max-width: 768px) 45vw, 560px"
-                  src={slide.src}
-                />
-              </motion.figure>
-            ))}
+            {slides.map((slide, index) => {
+              const foreign = externalLinkProps(slide.href);
+              const hideSystemCursor =
+                lockNativeVisitCursor &&
+                (hoveredArchiveIndex === index || visitExitRunning);
+              return (
+                <motion.figure
+                  className="relative shrink-0 overflow-hidden bg-muted"
+                  key={`${slide.href}-${slide.src}-${index.toString()}`}
+                  style={{
+                    height: tilePx,
+                    marginInlineStart: index === 0 ? 0 : marginStack,
+                    width: tilePx,
+                    zIndex: index,
+                  }}
+                >
+                  <Link
+                    aria-label={`Visit: ${slide.alt}`}
+                    className={cn(
+                      "relative block size-full outline-none outline-offset-4 select-none touch-manipulation focus-visible:ring-2 focus-visible:ring-ring",
+                      hideSystemCursor ? "cursor-none" : "cursor-pointer"
+                    )}
+                    href={slide.href}
+                    {...foreign}
+                    onMouseEnter={(e) => {
+                      setVisitExitRunning(false);
+                      setHoveredArchiveIndex(index);
+                      setVisitLayerMounted(true);
+                      visitPointerX.set(e.clientX);
+                      visitPointerY.set(e.clientY);
+                    }}
+                    onMouseLeave={(e) => {
+                      visitPointerX.set(e.clientX);
+                      visitPointerY.set(e.clientY);
+                      setHoveredArchiveIndex(null);
+                      if (visitMountedRef.current) {
+                        setVisitExitRunning(true);
+                      }
+                      setVisitLayerMounted(false);
+                    }}
+                    prefetch={!isExternalHref(slide.href)}
+                  >
+                    <Image
+                      alt={slide.alt}
+                      className="object-cover pointer-events-none select-none"
+                      draggable={false}
+                      fill
+                      priority={index < 2}
+                      sizes="(max-width: 768px) 45vw, 560px"
+                      src={slide.src}
+                    />
+                  </Link>
+                </motion.figure>
+              );
+            })}
           </motion.div>
         </div>
 

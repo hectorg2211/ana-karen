@@ -28,3 +28,10 @@ html[data-accent-cursor="on"] select {
   /* biome-ignore lint/complexity/noImportantStyles: carve-out — not a text caret */
   cursor: default !important;
 }
+
+/** Poster archive visit morph — hide red dot immediately (same frame as `data-poster-visit-hover`). */
+html[data-poster-visit-hover] .accent-cursor-dot {
+  /* biome-ignore lint/complexity/noImportantStyles: must override inline opacity on span */
+  opacity: 0 !important;
+  transition: opacity 0.05s ease;
+}

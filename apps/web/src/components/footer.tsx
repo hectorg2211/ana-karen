@@ -8,6 +8,7 @@ import type {
   QueryGlobalSeoSettingsResult,
 } from "@workspace/sanity/types";
 import Link from "next/link";
+import { headers } from "next/headers";
 
 import { Logo } from "./logo";
 import {
@@ -28,6 +29,13 @@ type FooterProps = {
 };
 
 export async function FooterServer() {
+  const path = (await headers()).get("x-pathname");
+
+  /** Home route embeds `<GrungeSiteFooter />`; avoid stacking the Sanity footer underneath. */
+  if (path === "/") {
+    return null;
+  }
+
   const [response, settingsResponse] = await Promise.all([
     sanityFetch({
       query: queryFooterData,
@@ -101,7 +109,7 @@ export function FooterSkeleton() {
   return (
     <footer className="mt-24 border-foreground border-t-4 pb-10">
       <section className="container mx-auto px-4 md:px-6">
-        <div className="h-[500px] lg:h-auto">
+        <div className="min-h-0">
           <div className="flex flex-col items-center justify-between gap-10 text-center lg:flex-row lg:text-left">
             <div className="flex w-full max-w-96 shrink flex-col items-center justify-between gap-6 lg:items-start">
               <div>
@@ -156,7 +164,7 @@ function Footer({ data, settingsData }: FooterProps) {
   return (
     <footer className="mt-24 border-foreground border-t-4 pb-10 md:border-t-[6px]">
       <section className="container mx-auto">
-        <div className="h-[500px] lg:h-auto">
+        <div className="min-h-0">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-10 px-4 pt-12 text-center md:px-6 lg:flex-row lg:text-left">
             <div className="flex w-full max-w-96 shrink flex-col items-center justify-between gap-6 md:gap-8 lg:items-start">
               <div>

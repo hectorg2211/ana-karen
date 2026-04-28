@@ -27,10 +27,10 @@ export function SplitScrollGalleryImages({
   const prefersReducedMotion = useReducedMotion();
 
   return (
-    <div className="grid w-full grid-cols-2 gap-0">
+    <div className="grid w-full grid-cols-2 gap-0 overflow-hidden">
       {images.map((img, index) => (
         <motion.figure
-          className="group relative aspect-4/5 min-h-[200px] overflow-hidden bg-muted"
+          className="group relative aspect-4/5 min-h-[200px] isolate overflow-hidden bg-muted"
           initial={{
             opacity: prefersReducedMotion ? 1 : 0,
             y: prefersReducedMotion ? 0 : 24,
@@ -45,7 +45,7 @@ export function SplitScrollGalleryImages({
           whileInView={{ opacity: 1, y: 0 }}
         >
           <motion.div
-            className="absolute inset-0 size-full"
+            className="absolute inset-0 size-full scale-[1.02] will-change-transform"
             transition={{ duration: 0.55, ease: easeEditorial }}
             whileHover={
               prefersReducedMotion

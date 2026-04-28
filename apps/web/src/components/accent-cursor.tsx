@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 
 import { HERO_BRAND_RED } from "@/components/hero/hero-brand-tokens";
 
-const DOT_PX = 18;
+export const ACCENT_CURSOR_DOT_PX = 18;
+
+const DOT_PX = ACCENT_CURSOR_DOT_PX;
 
 /**
  * Solid accent red disk (no blend mode — avoids `difference` cyan shift on light surfaces).
@@ -52,6 +54,8 @@ export function AccentCursor() {
     };
   }, [finePointer]);
 
+  const showDot = finePointer !== false && finePointer !== null && onDocument;
+
   if (finePointer === false || finePointer === null) {
     return null;
   }
@@ -59,14 +63,15 @@ export function AccentCursor() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none fixed left-0 top-0 rounded-full [-webkit-backface-visibility:hidden] [backface-visibility:hidden]"
+      className="accent-cursor-dot pointer-events-none fixed top-0 left-0 rounded-full [-webkit-backface-visibility:hidden] [backface-visibility:hidden]"
       style={{
         width: DOT_PX,
         height: DOT_PX,
-        zIndex: 40_001,
         backgroundColor: HERO_BRAND_RED,
-        opacity: onDocument ? 1 : 0,
+        opacity: showDot ? 1 : 0,
         transform: `translate3d(${pos.x - DOT_PX / 2}px, ${pos.y - DOT_PX / 2}px, 0)`,
+        transition: "opacity 0.22s ease",
+        zIndex: 40_001,
       }}
     />
   );

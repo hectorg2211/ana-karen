@@ -1,7 +1,14 @@
+"use client";
+
+import { motion, useReducedMotion } from "framer-motion";
+
 import type { SplitGalleryImage } from "@/components/sections/split-scroll-gallery-images";
 import { SplitScrollGalleryImages } from "@/components/sections/split-scroll-gallery-images";
 
 export type { SplitGalleryImage } from "@/components/sections/split-scroll-gallery-images";
+
+/** Matches hero copy load-in (`HeroScrollBrand`) */
+const EASE_IN_OUT: [number, number, number, number] = [0.42, 0, 0.58, 1];
 
 export type SplitScrollGalleryProps = {
   /** Short label above the title */
@@ -50,20 +57,52 @@ export function SplitScrollGallery({
   description = "Swap this copy and the image list for Sanity when this block is wired to the CMS.",
   images = DEFAULT_IMAGES,
 }: SplitScrollGalleryProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const heroLoadTiming = prefersReducedMotion
+    ? { duration: 0.01, step: 0 }
+    : { duration: 0.88, step: 0.14 };
+  const heroLoadInitial = prefersReducedMotion
+    ? { filter: "blur(0px)", opacity: 1, y: 0 }
+    : { filter: "blur(22px)", opacity: 0, y: 88 };
+  const heroLoadAnimate = { filter: "blur(0px)", opacity: 1, y: 0 };
+  const heroLoadTransition = (cascadeStep: number) =>
+    prefersReducedMotion
+      ? ({ duration: 0.01 } as const)
+      : ({
+          duration: heroLoadTiming.duration,
+          ease: EASE_IN_OUT,
+          delay: heroLoadTiming.step * cascadeStep,
+        } as const);
+
   return (
     <section aria-label="Featured work gallery" className="bg-background">
       <div className="flex w-full max-w-[100vw] flex-col md:flex-row md:items-start">
         <aside className="sticky top-[var(--site-sticky-top-offset)] z-10 flex shrink-0 flex-col gap-8 self-start bg-background px-5 py-8 md:flex-1 md:basis-0 md:px-8 md:py-12">
           <div className="space-y-4">
-            <p className="font-graffiti text-foreground text-xs uppercase tracking-[0.35em]">
+            <motion.p
+              animate={heroLoadAnimate}
+              className="font-graffiti text-foreground text-xs uppercase tracking-[0.35em]"
+              initial={heroLoadInitial}
+              transition={heroLoadTransition(0)}
+            >
               {eyebrow}
-            </p>
-            <h2 className="font-editorial font-semibold text-balance text-2xl leading-tight tracking-tight md:text-3xl">
+            </motion.p>
+            <motion.h2
+              animate={heroLoadAnimate}
+              className="font-editorial font-semibold text-balance text-2xl leading-tight tracking-tight md:text-3xl"
+              initial={heroLoadInitial}
+              transition={heroLoadTransition(1)}
+            >
               {title}
-            </h2>
-            <p className="font-editorial text-muted-foreground text-sm leading-relaxed md:text-base">
+            </motion.h2>
+            <motion.p
+              animate={heroLoadAnimate}
+              className="font-editorial text-muted-foreground text-sm leading-relaxed md:text-base"
+              initial={heroLoadInitial}
+              transition={heroLoadTransition(2)}
+            >
               {description}
-            </p>
+            </motion.p>
           </div>
         </aside>
 

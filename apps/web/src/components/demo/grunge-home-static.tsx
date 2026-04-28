@@ -13,6 +13,7 @@ import { HeroBrandChrome } from "@/components/hero/hero-brand-chrome";
 import { HeroScrollBrand } from "@/components/hero/hero-scroll-brand";
 import { CTABlock } from "@/components/sections/cta";
 import { FaqAccordion } from "@/components/sections/faq-accordion";
+import { PosterArchiveHorizontal } from "@/components/sections/poster-archive-horizontal";
 import { SplitScrollGallery } from "@/components/sections/split-scroll-gallery";
 import type { PagebuilderType } from "@/types";
 
@@ -253,6 +254,11 @@ export function GrungeHomeStatic() {
         eyebrow={SPLIT_SCROLL_AFTER_HERO_COPY.eyebrow}
         description={SPLIT_SCROLL_AFTER_HERO_COPY.description}
         title={SPLIT_SCROLL_AFTER_HERO_COPY.title}
+      />
+      <PosterArchiveHorizontal
+        dateRange="APR. 2019–2024"
+        title="poster design archive"
+        watermark={`${HOME_HERO_COPY.brandWord} STUDIO`}
       />
       <main
         className="mx-auto mb-12 mt-0 flex w-full max-w-[min(92rem,100vw-1.5rem)] flex-col gap-20 md:mb-16 md:gap-24"

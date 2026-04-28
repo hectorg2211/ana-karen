@@ -1,7 +1,13 @@
 import "@workspace/ui/globals.css";
 
 import { SanityLive } from "@workspace/sanity/live";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Anton,
+  Geist,
+  Geist_Mono,
+  Instrument_Serif,
+  Permanent_Marker,
+} from "next/font/google";
 import { draftMode } from "next/headers";
 import { VisualEditing } from "next-sanity/visual-editing";
 import { Suspense } from "react";
@@ -9,7 +15,7 @@ import { preconnect, prefetchDNS } from "react-dom";
 
 import { FooterServer, FooterSkeleton } from "@/components/footer";
 import { CombinedJsonLd } from "@/components/json-ld";
-import { Navbar } from "@/components/navbar";
+import { ConditionalNavbar } from "@/components/conditional-navbar";
 import { PreviewBar } from "@/components/preview-bar";
 import { Providers } from "@/components/providers";
 import { getNavigationData } from "@/lib/navigation";
@@ -24,6 +30,24 @@ const fontMono = Geist_Mono({
   variable: "--font-mono",
 });
 
+const fontGraffiti = Permanent_Marker({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-graffiti-fam",
+});
+
+const fontEditorial = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-editorial-fam",
+});
+
+const fontHeroBrand = Anton({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-hero-brand",
+});
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -33,12 +57,17 @@ export default async function RootLayout({
   prefetchDNS("https://cdn.sanity.io");
   const nav = await getNavigationData();
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${fontSans.variable} ${fontMono.variable} font-sans antialiased`}
-      >
+    <html
+      className={`${fontSans.variable} ${fontMono.variable} ${fontGraffiti.variable} ${fontEditorial.variable} ${fontHeroBrand.variable}`}
+      lang="en"
+      suppressHydrationWarning
+    >
+      <body className="site-grunge min-w-0 overflow-x-hidden bg-background font-sans text-foreground antialiased">
         <Providers>
-          <Navbar navbarData={nav.navbarData} settingsData={nav.settingsData} />
+          <ConditionalNavbar
+            navbarData={nav.navbarData}
+            settingsData={nav.settingsData}
+          />
           {children}
           <Suspense fallback={<FooterSkeleton />}>
             <FooterServer />

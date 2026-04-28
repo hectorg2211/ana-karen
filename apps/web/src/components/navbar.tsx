@@ -1,10 +1,13 @@
 "use client";
 
 import { env } from "@workspace/env/client";
+import { motion, useTransform } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
+
+import { useHeroBrandScrollMotion } from "@/contexts/hero-brand-scroll-context";
 
 import type { ColumnLink, NavColumn, NavigationData } from "@/types";
 import { MenuLink } from "./elements/menu-link";
@@ -42,7 +45,7 @@ function DesktopColumnDropdown({
       <button
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        className="flex items-center gap-1 px-3 py-2 font-medium text-muted-foreground text-sm transition-colors hover:text-foreground"
+        className="flex items-center gap-1 px-3 py-2 font-semibold font-mono text-muted-foreground text-xs uppercase tracking-widest transition-colors hover:text-foreground"
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         type="button"
@@ -52,7 +55,7 @@ function DesktopColumnDropdown({
       </button>
       {isOpen ? (
         <div
-          className="fade-in-0 zoom-in-95 absolute top-full left-0 z-50 min-w-[280px] animate-in rounded-lg border bg-popover p-2 shadow-lg"
+          className="fade-in-0 zoom-in-95 absolute top-full left-0 z-50 min-w-[280px] animate-in border-4 border-foreground bg-popover p-2 shadow-[6px_6px_0_0]"
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
           role="menu"
@@ -83,7 +86,7 @@ function DesktopColumnLink({
 
   return (
     <Link
-      className="px-3 py-2 font-medium text-muted-foreground text-sm transition-colors hover:text-foreground"
+      className="px-3 py-2 font-mono font-semibold text-muted-foreground text-xs uppercase tracking-widest transition-colors hover:text-foreground"
       href={column.href}
     >
       {column.name}
@@ -93,9 +96,9 @@ function DesktopColumnLink({
 
 function NavbarSkeleton() {
   return (
-    <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 w-full border-foreground border-b-4 bg-background/95 backdrop-blur-[2px]">
       <div className="container mx-auto px-4">
-        <div className="flex h-16 items-center justify-between">
+        <div className="flex h-16 items-center justify-between md:h-[4.25rem]">
           {/* Logo skeleton - matches Logo component dimensions: width={120} height={40} */}
           {/* <div className="flex items-center">
             <div className="h-10 w-[120px] rounded bg-muted/50 animate-pulse" />
@@ -157,17 +160,23 @@ export function Navbar({
   const { columns, buttons } = navbarData || {};
   const { logo, siteTitle } = settingsData || {};
 
+  const heroBrandProgress = useHeroBrandScrollMotion();
+  const logoOpacity = useTransform(heroBrandProgress, [0, 0.18], [1, 0]);
+
   // Show skeleton only on initial mount when no fallback data is available
   if (isLoading && !data && !(initialNavbarData && initialSettingsData)) {
     return <NavbarSkeleton />;
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 w-full border-foreground border-b-4 bg-background/95 backdrop-blur-[2px] md:border-b-[6px]">
       <div className="container mx-auto px-4">
-        <div className="flex h-16 items-center justify-between">
+        <div className="flex h-16 items-center justify-between md:h-[4.25rem]">
           {/* Logo */}
-          <div className="flex h-10 w-40 items-center">
+          <motion.div
+            className="flex h-10 w-40 items-center"
+            style={{ opacity: logoOpacity }}
+          >
             {logo && (
               <Logo
                 alt={siteTitle || ""}
@@ -177,7 +186,7 @@ export function Navbar({
                 width={120}
               />
             )}
-          </div>
+          </motion.div>
 
           {/* Desktop Navigation */}
           <nav className="hidden items-center gap-1 md:flex">
@@ -198,7 +207,7 @@ export function Navbar({
           <div className="hidden items-center gap-4 md:flex">
             <ModeToggle />
             <SanityButtons
-              buttonClassName="rounded-lg"
+              buttonClassName="rounded-none border-2 border-foreground shadow-[4px_4px_0_0]"
               buttons={buttons || []}
               className="flex items-center gap-2"
             />

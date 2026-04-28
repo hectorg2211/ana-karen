@@ -165,7 +165,7 @@ export function PageBuilder({
 
   return (
     <main
-      className="mx-auto my-16 flex max-w-7xl flex-col gap-16"
+      className="mx-auto my-12 flex max-w-[min(92rem,100vw-1.5rem)] flex-col gap-20 md:my-16 md:gap-24"
       data-sanity={containerDataAttribute}
     >
       {blocks.map(renderBlock)}

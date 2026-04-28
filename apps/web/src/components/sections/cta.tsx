@@ -10,17 +10,17 @@ export function CTABlock({ richText, title, eyebrow, buttons }: CTABlockProps) {
   return (
     <section className="my-6 md:my-16" id="features">
       <div className="container mx-auto px-4 md:px-8">
-        <div className="rounded-3xl bg-muted px-4 py-16">
+        <div className="border-foreground border-x-4 border-y-4 bg-muted px-5 py-16 shadow-[10px_10px_0_0_rgb(24_24_24_/_1)] md:shadow-[14px_14px_0_0_rgb(24_24_24_/_1)] [.dark_&]:border-foreground [.dark_&]:shadow-[10px_10px_0_0_oklch(0.85_0.01_85_/_0.35)]">
           <div className="mx-auto max-w-3xl space-y-8 text-center">
             {eyebrow && (
               <Badge
-                className="bg-zinc-200 dark:text-black"
-                variant="secondary"
+                className="-rotate-1 rounded-none border border-foreground px-3 py-1 font-editorial uppercase tracking-[0.2em] [.dark]:bg-muted"
+                variant="outline"
               >
                 {eyebrow}
               </Badge>
             )}
-            <h2 className="text-balance font-semibold text-3xl md:text-5xl">
+            <h2 className="text-balance font-editorial font-semibold text-3xl tracking-tight md:text-5xl">
               {title}
             </h2>
             <div className="text-lg text-muted-foreground">

@@ -99,7 +99,7 @@ function SocialLinks({ data }: SocialLinksProps) {
 
 export function FooterSkeleton() {
   return (
-    <footer className="mt-16 pb-8">
+    <footer className="mt-24 border-foreground border-t-4 pb-10">
       <section className="container mx-auto px-4 md:px-6">
         <div className="h-[500px] lg:h-auto">
           <div className="flex flex-col items-center justify-between gap-10 text-center lg:flex-row lg:text-left">
@@ -154,10 +154,10 @@ function Footer({ data, settingsData }: FooterProps) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-20 pb-8">
+    <footer className="mt-24 border-foreground border-t-4 pb-10 md:border-t-[6px]">
       <section className="container mx-auto">
         <div className="h-[500px] lg:h-auto">
-          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-10 px-4 text-center md:px-6 lg:flex-row lg:text-left">
+          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-10 px-4 pt-12 text-center md:px-6 lg:flex-row lg:text-left">
             <div className="flex w-full max-w-96 shrink flex-col items-center justify-between gap-6 md:gap-8 lg:items-start">
               <div>
                 <span className="flex items-center justify-center gap-4 lg:justify-start">
@@ -175,7 +175,9 @@ function Footer({ data, settingsData }: FooterProps) {
               <div className="grid grid-cols-3 gap-6 lg:mr-20 lg:gap-28">
                 {columns.map((column, index) => (
                   <div key={`column-${column?._key}-${index}`}>
-                    <h3 className="mb-6 font-semibold">{column?.title}</h3>
+                    <h3 className="mb-6 font-mono font-semibold text-sm uppercase tracking-[0.2em]">
+                      {column?.title}
+                    </h3>
                     {column?.links && column?.links?.length > 0 && (
                       <ul className="space-y-4 text-muted-foreground text-sm dark:text-zinc-400">
                         {column?.links?.map((link, columnIndex) => (
@@ -203,8 +205,8 @@ function Footer({ data, settingsData }: FooterProps) {
               </div>
             )}
           </div>
-          <div className="mt-20 border-t pt-8">
-            <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 text-center font-normal text-muted-foreground text-sm md:px-6 lg:flex-row lg:items-center lg:text-left">
+          <div className="mt-20 border-dashed border-foreground/35 border-t-2 pt-8">
+            <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 text-center font-mono font-normal text-muted-foreground text-xs uppercase tracking-wide md:px-6 lg:flex-row lg:items-center lg:text-left">
               <p>
                 © {year} {siteTitle}. All rights reserved.
               </p>

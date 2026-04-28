@@ -26,6 +26,10 @@ const DEFAULT_POSTER =
 
 const ACCENT = HERO_BRAND_RED;
 
+/** Legible white copy on busy photography */
+const HERO_COPY_SHADOW =
+  "[text-shadow:0_1px_2px_rgba(0,0,0,0.55),0_8px_28px_rgba(0,0,0,0.4)]";
+
 /** Matches `animate(..., { ease: [0.45, 0, 0.55, 1] })` on the brand heading — eases scroll-driven hero image + frame */
 const heroScrollEase = cubicBezier(0.45, 0, 0.55, 1);
 
@@ -252,7 +256,7 @@ export function HeroScrollBrand({
     [headingProgress, brandLiftPx],
     ([p, px]) => Number(p) * Number(px)
   );
-  const brandScale = useTransform(headingProgress, [0, 1], [1, 0.22]);
+  const brandScale = useTransform(headingProgress, [0, 1], [1, 0.14]);
   const chromeFade = useTransform(headingProgress, [0, 0.22], [1, 0]);
 
   return (
@@ -286,23 +290,30 @@ export function HeroScrollBrand({
               <GridCrosses />
 
               <motion.div
-                className="absolute inset-0 z-[3] flex flex-col justify-between p-4 pt-20 md:p-8 md:pt-24"
+                className="pointer-events-none absolute inset-0 z-[3]"
                 style={{ opacity: chromeFade }}
               >
-                <div className="grid max-w-4xl gap-4 md:grid-cols-[1fr_auto] md:items-start md:gap-10">
-                  <div className="max-w-md space-y-4">
-                    <p className="font-sans text-sm leading-tight text-white md:text-base">
+                <div className="mx-auto grid h-fit w-full max-w-[min(92rem,calc(100%-1rem))] gap-y-10 px-[min(4vw,1.25rem)] pt-[calc(env(safe-area-inset-top,0px)+clamp(5.25rem,14vw,7.75rem))] pb-6 md:grid-cols-[minmax(0,1fr)_minmax(0,clamp(17rem,32vw,24rem))] md:gap-x-10 md:gap-y-0 md:pb-8 lg:gap-x-16 lg:px-10 lg:pt-[calc(env(safe-area-inset-top,0px)+clamp(5.75rem,12vw,8rem))]">
+                  <div className="max-w-[min(46ch,calc(100vw-3rem))] space-y-5">
+                    <p
+                      className={`font-sans text-balance text-base font-semibold leading-snug tracking-tight text-white md:text-xl md:leading-snug lg:text-[1.35rem] lg:leading-[1.35] ${HERO_COPY_SHADOW}`}
+                    >
                       {subscriptionLine}
                     </p>
-                    <p className="flex items-start gap-2 font-sans text-white/90 text-xs md:text-sm">
+                    <p
+                      className={`flex gap-3 border-white/25 border-l-2 pt-0.5 pl-4 font-sans text-[0.8125rem] leading-relaxed tracking-wide text-white/88 md:border-l-[3px] md:pl-5 md:text-[0.9375rem] md:leading-relaxed lg:text-[0.9625rem] ${HERO_COPY_SHADOW}`}
+                    >
                       <span
-                        className="mt-1 inline-block size-2 shrink-0 rounded-full"
+                        aria-hidden
+                        className="mt-1 inline-block size-2 shrink-0 rounded-full md:mt-1.25 md:size-2.5"
                         style={{ backgroundColor: ACCENT }}
                       />
-                      {freedomLine}
+                      <span className="min-w-0 flex-1">{freedomLine}</span>
                     </p>
                   </div>
-                  <p className="max-w-xs self-start font-editorial text-right text-lg text-white leading-snug md:text-2xl">
+                  <p
+                    className={`font-editorial max-w-[26ch] self-start justify-self-start text-start text-[1.25rem] text-balance leading-[1.2] font-semibold tracking-[-0.01em] text-white md:justify-self-end md:text-end md:text-[1.65rem] md:leading-snug lg:text-[1.85rem] lg:leading-snug xl:text-[2rem] xl:tracking-[-0.015em] ${HERO_COPY_SHADOW}`}
+                  >
                     {editorialLine}
                   </p>
                 </div>
@@ -317,7 +328,7 @@ export function HeroScrollBrand({
       <div className="pointer-events-none fixed inset-0 z-[130] flex flex-col items-center justify-end px-[min(4vw,1rem)] pb-[calc(env(safe-area-inset-bottom,0px)+clamp(4rem,11vh,6.5rem))]">
         <motion.h1
           ref={onBrandTitleRef}
-          className="pointer-events-none w-[min(98vw,1200px)] max-w-[100%] text-center font-[family-name:var(--font-hero-brand)] text-[clamp(2.5rem,14vw,7.5rem)] leading-[0.85] font-normal tracking-tight uppercase"
+          className="pointer-events-none w-[min(98vw,1400px)] max-w-[100%] text-center font-[family-name:var(--font-hero-brand)] text-[clamp(4rem,22vw,14rem)] leading-[0.85] font-normal tracking-tight uppercase"
           style={{
             transformOrigin: brandTransformOrigin,
             y: brandLift,

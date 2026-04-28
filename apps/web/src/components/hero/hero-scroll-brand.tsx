@@ -67,6 +67,9 @@ const HERO_COPY_PARALLAX_MAX_PX = {
   freedom: 132,
 } as const;
 
+/** Cross overlay rises subtly through hero scroll — eased via `heroScrollEase`, driven by spring-smoothed section progress */
+const HERO_CROSS_SCROLL_DRIFT_MAX_PX = 52;
+
 function getWindowScrollY(): number {
   if (typeof window === "undefined") {
     return 0;
@@ -89,21 +92,31 @@ export type HeroScrollBrandProps = {
   readonly editorialLine?: string;
 };
 
-/** 4×4 monospace crosses — fills parent (hero shell uses unpadded `relative` so `inset-0` spans full viewport). */
+/** 4 rows × 4 crosses — flex rows (`justify-between`); layer scroll drift applied on parent `motion.div`. */
 function HeroCrossPatternOverlay() {
+  const crossClassName =
+    "font-mono shrink-0 select-none text-[clamp(0.95rem,4vmin,2rem)] leading-none";
+
   return (
     <div
       aria-hidden
-      className="pointer-events-none grid h-full w-full grid-cols-4 grid-rows-4 place-items-center opacity-[0.72]"
+      className="pointer-events-none flex h-full w-full min-h-0 flex-col opacity-[0.72]"
       style={{ color: HERO_CROSS_PATTERN_COLOR }}
     >
-      {Array.from({ length: 16 }, (_, i) => (
-        <span
-          className="font-mono select-none text-[clamp(0.95rem,4vmin,2rem)] leading-none"
-          key={`hero-cross-${i.toString()}`}
+      {Array.from({ length: 4 }, (_, rowIndex) => (
+        <div
+          className="flex min-h-0 flex-1 flex-row items-center justify-between"
+          key={`hero-cross-row-${rowIndex.toString()}`}
         >
-          +
-        </span>
+          {Array.from({ length: 4 }, (_, colIndex) => (
+            <span
+              className={crossClassName}
+              key={`hero-cross-${(rowIndex * 4 + colIndex).toString()}`}
+            >
+              +
+            </span>
+          ))}
+        </div>
       ))}
     </div>
   );
@@ -189,10 +202,12 @@ export function HeroScrollBrand({
     return 1 + (0.78 - 1) * heroScrollEase(lin);
   });
 
-  const framePad = useTransform(smoothHeroScrollProgress, (progress) => {
-    const lin = Math.min(Math.max(progress, 0), 1);
-    return `${heroScrollEase(lin) * 28}px`;
-  });
+  /** Same spring-smoothed progress + ease curve as poster zoom — crosses glide upward through the sticky hero */
+  const crossPatternY = useTransform(smoothHeroScrollProgress, (p) =>
+    prefersReducedMotion
+      ? 0
+      : -HERO_CROSS_SCROLL_DRIFT_MAX_PX * heroScrollEase(Math.min(Math.max(p, 0), 1))
+  );
 
   /** Slight upward drift per line as you scroll — depth without fighting the sticky hero */
   const parallaxYSubscription = useTransform(smoothHeroScrollProgress, (p) =>
@@ -405,14 +420,10 @@ export function HeroScrollBrand({
           Horizontal bleed is suppressed by `body.overflow-x-hidden`; poster stays clipped inside the scaled layer. */}
       <div className="sticky top-0 h-[100svh] min-h-[100dvh] w-full overflow-visible bg-background">
         <div className="relative h-full w-full min-h-[100dvh] p-0">
-          <motion.div
-            className="relative flex h-full w-full items-stretch justify-center bg-background"
-            style={{ padding: framePad }}
-          >
-            {/* `scale` shrinks drawing relative to layout box — copy must live inside this layer so type
-                stays on the photo instead of drifting into the cream frame gutters */}
+          <motion.div className="relative flex h-full w-full items-stretch justify-center bg-background">
+            {/* Poster + copy share the same motion curve but separate layers so crosses stay untransformed */}
             <motion.div
-              className="relative h-full w-full max-w-none origin-top overflow-visible"
+              className="pointer-events-none absolute inset-0 z-[15] max-w-none origin-top overflow-hidden bg-background"
               style={{ scale: imageScale }}
             >
               <motion.div
@@ -451,66 +462,70 @@ export function HeroScrollBrand({
                   </div>
                 ) : null}
               </motion.div>
+            </motion.div>
 
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 left-1/2 z-[25] w-[100vw] max-w-none -translate-x-1/2"
+            <motion.div
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 left-0 right-0 z-[25] px-[clamp(1rem,5vw,3rem)] sm:px-8 md:px-12 will-change-transform"
+              style={{ y: crossPatternY }}
+            >
+              <HeroCrossPatternOverlay />
+            </motion.div>
+
+            <motion.div
+              className="pointer-events-none absolute inset-0 z-[40] max-w-none origin-top"
+              style={{ scale: imageScale }}
+            >
+              <motion.div
+                className="mx-auto grid h-fit w-full max-w-[min(96rem,calc(100%-0.75rem))] gap-y-14 px-[min(3vw,1rem)] pt-[calc(env(safe-area-inset-top,0px)+clamp(5.25rem,14vw,7.75rem))] pb-6 md:grid-cols-[minmax(0,1fr)_minmax(0,clamp(22rem,44vw,44rem))] md:gap-x-14 md:gap-y-0 md:pb-8 lg:gap-x-16 lg:px-8 lg:pt-[calc(env(safe-area-inset-top,0px)+clamp(5.75rem,12vw,8rem))]"
+                style={{ opacity: chromeFade, y: copyExitY }}
               >
-                <HeroCrossPatternOverlay />
-              </div>
-
-              <div className="pointer-events-none absolute inset-0 z-[40]">
-                <motion.div
-                  className="mx-auto grid h-fit w-full max-w-[min(96rem,calc(100%-0.75rem))] gap-y-14 px-[min(3vw,1rem)] pt-[calc(env(safe-area-inset-top,0px)+clamp(5.25rem,14vw,7.75rem))] pb-6 md:grid-cols-[minmax(0,1fr)_minmax(0,clamp(22rem,44vw,44rem))] md:gap-x-14 md:gap-y-0 md:pb-8 lg:gap-x-16 lg:px-8 lg:pt-[calc(env(safe-area-inset-top,0px)+clamp(5.75rem,12vw,8rem))]"
-                  style={{ opacity: chromeFade, y: copyExitY }}
-                >
-                  <div className="max-w-[min(64ch,min(94vw,calc(100vw-2.5rem)))] space-y-7 md:space-y-9">
-                    <motion.div style={{ y: parallaxYSubscription }}>
-                      <motion.p
-                        animate={heroLoadAnimate}
-                        className={`font-sans text-balance font-bold leading-[1.15] tracking-[-0.02em] text-white [font-size:clamp(1.25rem,min(8vw,7.25vh),2.75rem)] md:leading-[1.1] ${HERO_COPY_SHADOW}`}
-                        initial={heroLoadInitial}
-                        transition={heroLoadTransition(0)}
-                      >
-                        {subscriptionLine}
-                      </motion.p>
-                    </motion.div>
-                    <motion.div style={{ y: parallaxYFreedom }}>
-                      <motion.p
-                        animate={heroLoadAnimate}
-                        className={`flex w-full flex-row flex-nowrap items-start justify-start gap-x-3 gap-y-0 pt-0.5 text-start font-sans leading-snug tracking-wide text-white [font-size:clamp(0.875rem,min(3.35vw,2.75vh),1.35rem)] md:gap-x-3.5 md:leading-relaxed ${HERO_COPY_SHADOW}`}
-                        initial={heroLoadInitial}
-                        transition={heroLoadTransition(1)}
-                      >
-                        <span
-                          aria-hidden
-                          className="relative top-[0.2em] inline-flex flex-none shrink-0 select-none items-center justify-center leading-none"
-                        >
-                          <span
-                            className="box-border aspect-square size-[clamp(12px,3vmin,1.125rem)] rounded-full border-[3.5px] border-solid bg-transparent md:border-4"
-                            style={{ borderColor: ACCENT }}
-                          />
-                        </span>
-                        <span className="min-w-0 flex-1">{freedomLine}</span>
-                      </motion.p>
-                    </motion.div>
-                  </div>
-                  <div className="self-start justify-self-start md:justify-self-end">
+                <div className="max-w-[min(64ch,min(94vw,calc(100vw-2.5rem)))] space-y-7 md:space-y-9">
+                  <motion.div style={{ y: parallaxYSubscription }}>
                     <motion.p
                       animate={heroLoadAnimate}
-                      className={`font-editorial max-w-[22ch] text-start text-balance font-semibold leading-[1.06] tracking-[-0.03em] text-white [font-size:clamp(2.25rem,min(14vw,11vh),4.5rem)] sm:max-w-[26ch] md:text-end md:leading-[1.03] lg:max-w-[30ch] lg:leading-[1.01] ${HERO_COPY_SHADOW}`}
+                      className={`font-sans text-balance font-bold leading-[1.15] tracking-[-0.02em] text-white [font-size:clamp(1.25rem,min(8vw,7.25vh),2.75rem)] md:leading-[1.1] ${HERO_COPY_SHADOW}`}
                       initial={heroLoadInitial}
-                      transition={heroLoadTransition(2)}
+                      transition={heroLoadTransition(0)}
                     >
-                      {editorialLine}
+                      {subscriptionLine}
                     </motion.p>
-                  </div>
-                </motion.div>
-              </div>
+                  </motion.div>
+                  <motion.div style={{ y: parallaxYFreedom }}>
+                    <motion.p
+                      animate={heroLoadAnimate}
+                      className={`flex w-full flex-row flex-nowrap items-start justify-start gap-x-3 gap-y-0 pt-0.5 text-start font-sans leading-snug tracking-wide text-white [font-size:clamp(0.875rem,min(3.35vw,2.75vh),1.35rem)] md:gap-x-3.5 md:leading-relaxed ${HERO_COPY_SHADOW}`}
+                      initial={heroLoadInitial}
+                      transition={heroLoadTransition(1)}
+                    >
+                      <span
+                        aria-hidden
+                        className="relative top-[0.2em] inline-flex flex-none shrink-0 select-none items-center justify-center leading-none"
+                      >
+                        <span
+                          className="box-border aspect-square size-[clamp(12px,3vmin,1.125rem)] rounded-full border-[3.5px] border-solid bg-transparent md:border-4"
+                          style={{ borderColor: ACCENT }}
+                        />
+                      </span>
+                      <span className="min-w-0 flex-1">{freedomLine}</span>
+                    </motion.p>
+                  </motion.div>
+                </div>
+                <div className="self-start justify-self-start md:justify-self-end">
+                  <motion.p
+                    animate={heroLoadAnimate}
+                    className={`font-editorial max-w-[22ch] text-start text-balance font-semibold leading-[1.06] tracking-[-0.03em] text-white [font-size:clamp(2.25rem,min(14vw,11vh),4.5rem)] sm:max-w-[26ch] md:text-end md:leading-[1.03] lg:max-w-[30ch] lg:leading-[1.01] ${HERO_COPY_SHADOW}`}
+                    initial={heroLoadInitial}
+                    transition={heroLoadTransition(2)}
+                  >
+                    {editorialLine}
+                  </motion.p>
+                </div>
+              </motion.div>
             </motion.div>
           </motion.div>
-        </div>
       </div>
+    </div>
 
       {/* Bottom-anchors the marquee; `brandLift` moves it toward the navbar on collapse */}
       {/* Above `HeroBrandChrome` (z-120) when the word animates into the header strip */}

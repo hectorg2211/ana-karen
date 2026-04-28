@@ -33,6 +33,9 @@ const HEADING_EXPAND_BELOW_SCROLL_PX = 40;
 /** Fallback hero photo — file lives at `apps/web/public/images/hero-poster.png` → URL `/images/hero-poster.png`. */
 const DEFAULT_POSTER = "/images/ak.png";
 
+/** Texture layer over the poster (`public/images/overlay.png`). */
+const DEFAULT_OVERLAY = "/images/overlay.png";
+
 const ACCENT = HERO_BRAND_RED;
 
 /** Legible white copy on busy photography */
@@ -71,6 +74,8 @@ function getWindowScrollY(): number {
 export type HeroScrollBrandProps = {
   /** Full-bleed poster — local file in `apps/web/public/` (e.g. `/images/hero-poster.png`) or remote URL (Sanity, etc.). */
   readonly posterSrc?: string;
+  /** Optional overlay PNG over the poster image (grain / light leak). Pass `""` to disable. */
+  readonly overlaySrc?: string;
   /** Large word at the bottom that moves toward the top on scroll. */
   readonly brandWord?: string;
   /** Left column — main line. */
@@ -113,6 +118,7 @@ function GridCrosses() {
  */
 export function HeroScrollBrand({
   posterSrc = DEFAULT_POSTER,
+  overlaySrc = DEFAULT_OVERLAY,
   brandWord = "YOUR NAME",
   subscriptionLine = "Interior design and photography, stretched into production design for film.",
   freedomLine = "Every delivery is tuned to read visual, dynamic, and unmistakably cinematic on screen.",
@@ -196,6 +202,31 @@ export function HeroScrollBrand({
   const parallaxYFreedom = useTransform(smoothHeroScrollProgress, (p) =>
     prefersReducedMotion ? 0 : -HERO_COPY_PARALLAX_MAX_PX.freedom * p
   );
+
+  /** Hidden at rest / first paint; fades in only after scroll through `OVERLAY_SCROLL_REVEAL`. */
+  const OVERLAY_SCROLL_REVEAL = 0.18;
+
+  const overlayOpacity = useTransform(smoothHeroScrollProgress, (progress) => {
+    if (prefersReducedMotion) {
+      return 1;
+    }
+    const t = Math.min(Math.max(progress / OVERLAY_SCROLL_REVEAL, 0), 1);
+    return heroScrollEase(t);
+  });
+
+  /** Overlay texture moves upward with smoothed hero scroll (same spring band as poster zoom). */
+  const overlayScrollY = useTransform(smoothHeroScrollProgress, (progress) => {
+    if (prefersReducedMotion) {
+      return "0%";
+    }
+    const lifted = Math.max(progress - OVERLAY_SCROLL_REVEAL * 0.35, 0);
+    const usable = lifted / (1 - OVERLAY_SCROLL_REVEAL * 0.35);
+    const lin = Math.min(Math.max(usable / 0.92, 0), 1);
+    const eased = heroScrollEase(lin);
+    const startPct = 34;
+    const endPct = -34;
+    return `${startPct + (endPct - startPct) * eased}%`;
+  });
 
   const brandTitleRef = useRef<HTMLHeadingElement | null>(null);
   /** Keeps the title wired into the same ResizeObserver after `motion` attaches the `<h1>` ref */
@@ -398,6 +429,23 @@ export function HeroScrollBrand({
                 </div>
                 <div className="absolute inset-0 z-[1] bg-black/12" />
                 <div className="pointer-events-none absolute inset-0 z-[1] bg-linear-to-t from-black/35 via-transparent to-black/12" />
+                {overlaySrc ? (
+                  <div className="pointer-events-none absolute inset-0 z-[2] overflow-hidden">
+                    <motion.div
+                      aria-hidden
+                      className="absolute inset-x-0 top-0 h-[170%] w-full"
+                      style={{ opacity: overlayOpacity, y: overlayScrollY }}
+                    >
+                      <Image
+                        alt=""
+                        className="object-cover object-top"
+                        fill
+                        sizes="100vw"
+                        src={overlaySrc}
+                      />
+                    </motion.div>
+                  </div>
+                ) : null}
                 <GridCrosses />
               </motion.div>
 
@@ -475,7 +523,6 @@ export function HeroScrollBrand({
           <span className="inline-flex items-baseline justify-center gap-1">
             {brandWord}
             <span className="translate-y-1 text-[0.35em] not-italic">®</span>
-     
           </span>
         </motion.h1>
       </motion.div>

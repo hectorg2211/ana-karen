@@ -358,7 +358,7 @@ export function HeroScrollBrand({
             style={{ padding: framePad }}
           >
             <motion.div
-              className="relative h-full w-full max-w-none overflow-hidden"
+              className="relative h-full w-full max-w-none origin-top overflow-hidden"
               style={{ scale: imageScale }}
             >
               <motion.div

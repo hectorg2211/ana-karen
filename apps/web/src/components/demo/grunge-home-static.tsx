@@ -13,6 +13,7 @@ import { HeroBrandChrome } from "@/components/hero/hero-brand-chrome";
 import { HeroScrollBrand } from "@/components/hero/hero-scroll-brand";
 import { CTABlock } from "@/components/sections/cta";
 import { FaqAccordion } from "@/components/sections/faq-accordion";
+import { SplitScrollGallery } from "@/components/sections/split-scroll-gallery";
 import type { PagebuilderType } from "@/types";
 
 const BLOCK_KEY = {
@@ -232,6 +233,7 @@ export function GrungeHomeStatic() {
           subscriptionLine="Interior design and photography, stretched into production design for film."
         />
       </div>
+      <SplitScrollGallery />
       <main
         className="mx-auto mb-12 mt-0 flex w-full max-w-[min(92rem,100vw-1.5rem)] flex-col gap-20 md:mb-16 md:gap-24"
         data-preview="grunge-home-static"

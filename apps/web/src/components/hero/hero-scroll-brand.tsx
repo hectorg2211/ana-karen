@@ -291,7 +291,7 @@ export function HeroScrollBrand({
     : { filter: "blur(22px)", opacity: 0, y: 88 };
   const heroLoadAnimate = { filter: "blur(0px)", opacity: 1, y: 0 };
 
-  /** Marquee shell: blur + fade — no `y` here (would break measured `brandLiftPx`). */
+  /** Marquee shell: blur + fade — no `y` on this layer so `brandLiftPx` stays correct. Rest height comes from bottom padding below. */
   const heroBrandLoadInitial = prefersReducedMotion
     ? { filter: "blur(0px)", opacity: 1 }
     : { filter: "blur(22px)", opacity: 0 };
@@ -404,7 +404,7 @@ export function HeroScrollBrand({
       {/* Above `HeroBrandChrome` (z-120) when the word animates into the header strip */}
       <motion.div
         animate={heroBrandLoadAnimate}
-        className="pointer-events-none fixed inset-0 z-[130] flex flex-col items-center justify-end px-[min(1.25vw,0.65rem)] pb-[calc(env(safe-area-inset-bottom,0px)+clamp(2.75rem,8vh,5rem))]"
+        className="pointer-events-none fixed inset-0 z-[130] flex flex-col items-center justify-end px-[min(1.25vw,0.65rem)] pb-[calc(env(safe-area-inset-bottom,0px)+clamp(4rem,11vh,6.75rem))]"
         initial={heroBrandLoadInitial}
         transition={heroLoadTransition(3)}
       >
